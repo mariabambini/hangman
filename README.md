@@ -1,6 +1,6 @@
 # Jogo de forca (hangman)
 
-Aplicação distribuída de jogo de forca (hangman) *multiplayer* competitivo.
+Aplicação distribuída de jogo de forca (hangman) *multiplayer* competitivo, na qual jogadores podem criar e entrar em salas, participar de partidas em tempo real, acumular pontuação e consultar rankings e histórico de partidas.
 
 > **Sobre**
 >
@@ -9,20 +9,28 @@ Aplicação distribuída de jogo de forca (hangman) *multiplayer* competitivo.
 > Estudantes: Caroline Marques Lau, Gustavo Martins França e Maria Eduarda Bambini
 >
 
-## Especificação da arquitetura e protocolo (a atualizar)
+## Arquitetura do sistema
 
-### Características de SD
-* **Cache (Redis):** 
-    Armazenar estados das partidas salvas; 
-    Armazenar informações das salas; 
-    Armazenar ranking temporário; Evitar consultas constantes ao Postgre.
+O sistema será desenvolvido seguindo uma arquitetura cliente-servidor distribuída, composta por uma aplicação frontend, múltiplas instâncias do backend e serviços de persistência e compartilhamento de estado.
 
-* **Tolerância a falhas:** Seria possível executar duas instâncias de backend e utilizar o Redis para compartilhar estados. Assim, se uma instância ficar indisponível, os usuários podem reconectar à outra, e recuperar o estado da partida pelo armazenamento compartilhado do Redis.
+A comunicação entre frontend e backend será realizada por meio de dois mecanismos:
 
-* **Balanceamento de carga:** Distribuir conexões e requisições de clientes em mais de uma instância; utilizando Nginx, um webserver open source, frequentemente utilizado para balanceamento de carga em servidores.
+HTTP/REST: utilizado para operações como autenticação, criação e listagem de salas, consulta de histórico e ranking;
 
-### Requisitos funcionais
-* Cadastro de login de usuários;
+WebSocket: utilizado para comunicação em tempo real durante as partidas, principalmente para envio de tentativas e atualização do estado da partida.
+
+O backend poderá ser executado em múltiplas instâncias, utilizando Redis para compartilhar o estado das salas e permitir a comunicação entre as instâncias, enquanto o PostgreSQL será responsável pela persistência dos dados.
+
+## Estrutura do projeto
+/
+├── frontend/
+├── backend/
+├── docker/
+├── docker-compose.yml
+└── README.md
+
+## Requisitos funcionais
+* Cadastro e login de usuários;
 * Criar uma sala;
 * Entrar em uma sala;
 * Listar as salas;
@@ -33,13 +41,30 @@ Aplicação distribuída de jogo de forca (hangman) *multiplayer* competitivo.
 * Consultar histórico de partidas;
 * Exibir ranking.
 
-### Tecnologias
+## Características de SD
+* **Cache (Redis):** 
+    Armazenar estados das partidas salvas; 
+    Armazenar informações das salas; 
+    Armazenar ranking temporário; Evitar consultas constantes ao Postgre.
+
+* **Tolerância a falhas:** Seria possível executar duas instâncias de backend e utilizar o Redis para compartilhar estados. Assim, se uma instância ficar indisponível, os usuários podem reconectar à outra, e recuperar o estado da partida pelo armazenamento compartilhado do Redis.
+
+* **Balanceamento de carga:** Distribuir conexões e requisições de clientes em mais de uma instância; utilizando Nginx, um webserver open source, frequentemente utilizado para balanceamento de carga em servidores.
+
+* **Comunicação em tempo real**: O WebSocket permitirá que o servidor envie atualizações aos jogadores sem que os clientes precisem realizar consultas repetidas ao servidor.
+
+* **Concorrência**: Como vários jogadores podem realizar tentativas simultaneamente, o backend deverá controlar o acesso e a atualização do estado compartilhado da partida, evitando inconsistências entre as operações concorrentes.
+
+## Tecnologias
 * Front-end: HTML / CSS / Javascript / React;
-* Backend: Websockets para comunicação em tempo real;
-* Banco de dados: PostgreSQL para armazenar dados dos usuários, partidas e rankings; e Redis para lidas com os estados das salas e sincronização;
+* Backend: Java
+* Comunicação: HTTP/REST e WebSocket;
+* Banco de dados: PostgreSQL para armazenar dados dos usuários, partidas e rankings; 
+* Cache e estado compartilhado: Redis para lidas com os estados das salas e sincronização;
+* Balanceamento de carga: Nginx;
 * Docker.
 
-### Fluxo principal:
+## Fluxo principal:
 1. Jogador A tenta a letra P
 2. O servidor recebe a tentativa:
 
