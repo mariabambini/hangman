@@ -22,12 +22,14 @@ WebSocket: utilizado para comunicação em tempo real durante as partidas, princ
 O backend poderá ser executado em múltiplas instâncias, utilizando Redis para compartilhar o estado das salas e permitir a comunicação entre as instâncias, enquanto o PostgreSQL será responsável pela persistência dos dados.
 
 ## Estrutura do projeto
+```
 /
 ├── frontend/
 ├── backend/
 ├── docker/
 ├── docker-compose.yml
 └── README.md
+```
 
 ## Requisitos funcionais
 * Cadastro e login de usuários;
