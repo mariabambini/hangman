@@ -15,9 +15,8 @@ O sistema será desenvolvido seguindo uma arquitetura cliente-servidor distribu�
 
 A comunicação entre frontend e backend será realizada por meio de dois mecanismos:
 
-HTTP/REST: utilizado para operações como autenticação, criação e listagem de salas, consulta de histórico e ranking;
-
-WebSocket: utilizado para comunicação em tempo real durante as partidas, principalmente para envio de tentativas e atualização do estado da partida.
+* HTTP/REST: utilizado para operações como autenticação, criação e listagem de salas, consulta de histórico e ranking;
+* WebSocket: utilizado para comunicação em tempo real durante as partidas, principalmente para envio de tentativas e atualização do estado da partida.
 
 O backend poderá ser executado em múltiplas instâncias, utilizando Redis para compartilhar o estado das salas e permitir a comunicação entre as instâncias, enquanto o PostgreSQL será responsável pela persistência dos dados.
 
