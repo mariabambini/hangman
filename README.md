@@ -37,8 +37,8 @@ hangman/
 ├── src
 │    └── frontend/
 │    └── backend/
-├── assets/
 ├── docs/
+│    └── assets/
 └── README.md
 ```
 
