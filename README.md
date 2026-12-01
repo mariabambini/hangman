@@ -1,5 +1,14 @@
 # Jogo de forca (hangman)
 
+```
+ _   _    _        _   _    ____   __  __    _        _   _
+| | | |  / \      | \ | |  / ___| |  \/  |  / \      | \ | |
+| |_| | / _ \     |  \| | | |  _  | |\/| | / _ \     |  \| |
+|  _  | / ___ \   | |\  | | |_| | | |  | | / ___ \   | |\  |
+| | | | /_/   \_\ |_| \_|  \____| |_|  |_| /_/   \_\ |_| \_|
+|_| |_|
+```
+
 Aplicação distribuída de jogo de forca (hangman) *multiplayer* competitivo, na qual jogadores podem criar e entrar em salas, participar de partidas em tempo real, acumular pontuação e consultar rankings e histórico de partidas.
 
 > **Sobre**
@@ -18,15 +27,18 @@ A comunicação entre frontend e backend será realizada por meio de dois mecani
 * HTTP/REST: utilizado para operações como autenticação, criação e listagem de salas, consulta de histórico e ranking;
 * WebSocket: utilizado para comunicação em tempo real durante as partidas, principalmente para envio de tentativas e atualização do estado da partida.
 
-O backend poderá ser executado em múltiplas instâncias, utilizando Redis para compartilhar o estado das salas e permitir a comunicação entre as instâncias, enquanto o PostgreSQL será responsável pela persistência dos dados.
+O backend poderá ser executado em múltiplas instâncias, utilizando Redis para compartilhar o estado das salas e permitir a comunicação entre as instâncias, enquanto o PostgreSQL será responsável pela persistência dos dados. Verifique conforme a figura abaixo.
+
+![Arquitetura do sistema distribuído de Jogo da Forca](docs/assets/hangman_architecture.drawio.png)   
 
 ## Estrutura do projeto
 ```
-/
-├── frontend/
-├── backend/
-├── docker/
-├── docker-compose.yml
+hangman/
+├── src
+│    └── frontend/
+│    └── backend/
+├── assets/
+├── docs/
 └── README.md
 ```
 
