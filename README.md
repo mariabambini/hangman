@@ -34,12 +34,79 @@ O backend poderá ser executado em múltiplas instâncias, utilizando Redis para
 ## Estrutura do projeto
 ```
 hangman/
-├── src
-│    └── frontend/
-│    └── backend/
+├── src/
+│    ├── backend/            # API REST e WebSocket (Spring Boot)
+│    └── frontend/           # Interface web (React + Vite)
 ├── docs/
 │    └── assets/
+├── docker-compose.yml       # PostgreSQL e Redis
+├── .env.example             # Modelo das variáveis de ambiente
 └── README.md
+```
+
+## Como executar
+
+### Pré-requisitos
+* Java 25;
+* Node.js 24 e npm;
+* Docker e Docker Compose.
+
+### 1. Variáveis de ambiente
+Copie o arquivo de exemplo e ajuste os valores, se necessário:
+
+```bash
+cp .env.example .env
+```
+
+| Variável | Descrição | Padrão |
+|:---|:---|:---|
+| `POSTGRES_DB` | Nome do banco de dados | `hangman` |
+| `POSTGRES_USER` | Usuário do banco | `hangman` |
+| `POSTGRES_PASSWORD` | Senha do banco | `hangman` |
+| `POSTGRES_PORT` | Porta do PostgreSQL na máquina local | `5433` |
+
+> O PostgreSQL utiliza a porta `5433` na máquina local para não entrar em conflito com uma instalação local do PostgreSQL, que normalmente ocupa a `5432`. Dentro do container, a porta continua sendo `5432`.
+
+### 2. Banco de dados e cache
+Na raiz do projeto, suba o PostgreSQL e o Redis:
+
+```bash
+docker compose up -d
+docker compose ps   # o postgres deve aparecer como "healthy"
+```
+
+### 3. Backend
+```bash
+cd src/backend
+./mvnw spring-boot:run
+```
+
+O backend fica disponível em `http://localhost:8080`. Para verificar se ele está conectado ao PostgreSQL e ao Redis:
+
+```bash
+curl localhost:8080/actuator/health
+# {"status":"UP"}
+```
+
+> O backend não lê o arquivo `.env` automaticamente. Se os valores do `.env` forem diferentes dos padrões, carregue-os antes de executar:
+> ```bash
+> set -a; source ../../.env; set +a
+> ./mvnw spring-boot:run
+> ```
+
+### 4. Frontend
+```bash
+cd src/frontend
+npm install
+npm run dev
+```
+
+O frontend fica disponível em `http://localhost:5173`.
+
+### Encerrar
+```bash
+docker compose down      # para os containers e mantém os dados
+docker compose down -v   # para os containers e apaga os dados do banco
 ```
 
 ## Requisitos funcionais
@@ -69,11 +136,11 @@ hangman/
 * **Concorrência**: Como vários jogadores podem realizar tentativas simultaneamente, o backend deverá controlar o acesso e a atualização do estado compartilhado da partida, evitando inconsistências entre as operações concorrentes.
 
 ## Tecnologias
-* Front-end: HTML / CSS / Javascript / React;
-* Backend: Java
+* Front-end: HTML / CSS / JavaScript / React 19, com Vite;
+* Backend: Java 25 com Spring Boot 4.2;
 * Comunicação: HTTP/REST e WebSocket;
-* Banco de dados: PostgreSQL para armazenar dados dos usuários, partidas e rankings; 
-* Cache e estado compartilhado: Redis para lidas com os estados das salas e sincronização;
+* Banco de dados: PostgreSQL 17 para armazenar dados dos usuários, partidas e rankings; 
+* Cache e estado compartilhado: Redis 7 para lidar com os estados das salas e sincronização;
 * Balanceamento de carga: Nginx;
 * Docker.
 
