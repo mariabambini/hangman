@@ -1,4 +1,4 @@
-package br.edu.utfpr.hangman;
+package hangman;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
