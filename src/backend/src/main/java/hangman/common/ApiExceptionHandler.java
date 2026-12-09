@@ -1,6 +1,7 @@
 package hangman.common;
 
 import hangman.auth.InvalidCredentialsException;
+import hangman.auth.InvalidTokenException;
 import hangman.auth.UsernameAlreadyExistsException;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
@@ -46,5 +47,15 @@ public class ApiExceptionHandler {
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining("; "));
         return new ApiError(message);
+    }
+
+    /**
+     * Token JWT ausente ou inválido em rota protegida: responde 401
+     * (Unauthorized).
+     */
+    @ExceptionHandler(InvalidTokenException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ApiError handleInvalidToken(InvalidTokenException ex) {
+        return new ApiError(ex.getMessage());
     }
 }
