@@ -12,7 +12,6 @@ import jakarta.validation.Valid;
 /**
  * Endpoints HTTP de autenticação: cadastro e login.
  */
-
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
