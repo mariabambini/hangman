@@ -64,6 +64,14 @@ cp .env.example .env
 | `POSTGRES_USER` | Usuário do banco | `hangman` |
 | `POSTGRES_PASSWORD` | Senha do banco | `hangman` |
 | `POSTGRES_PORT` | Porta do PostgreSQL na máquina local | `5433` |
+| `JWT_SECRET` | Chave de assinatura dos tokens JWT (mínimo 32 caracteres; a mesma em todas as instâncias do backend) | valor de desenvolvimento |
+| `JWT_EXPIRATION` | Validade do token em milissegundos | `86400000` (24 h) |
+
+Para gerar um valor para o `JWT_SECRET`:
+
+```bash
+openssl rand -base64 48
+```
 
 > O PostgreSQL utiliza a porta `5433` na máquina local para não entrar em conflito com uma instalação local do PostgreSQL, que normalmente ocupa a `5432`. Dentro do container, a porta continua sendo `5432`.
 
