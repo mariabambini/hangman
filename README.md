@@ -29,7 +29,7 @@ A comunicação entre frontend e backend será realizada por meio de dois mecani
 
 O backend poderá ser executado em múltiplas instâncias, utilizando Redis para compartilhar o estado das salas e permitir a comunicação entre as instâncias, enquanto o PostgreSQL será responsável pela persistência dos dados. Verifique conforme a figura abaixo.
 
-![Arquitetura do sistema distribuído de Jogo da Forca](docs/assets/hangman_architecture.drawio.png)   
+![Arquitetura do sistema distribuído de Jogo da Forca](docs/assets/hangman_architecture_sm.drawio.png)   
 
 ## Estrutura do projeto
 ```
@@ -103,5 +103,3 @@ room:2349834a03rj2093f
     missingLetters: [S, P]
 	players: [user1, user2, user3]
 ```
-
-* Definir métodos HTTP REST para as operações (dos requisitos funcionais)
