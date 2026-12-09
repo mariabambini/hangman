@@ -1,0 +1,13 @@
+package hangman.user;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * Dados públicos de um usuário enviados ao cliente. Não inclui o hash da senha.
+ */
+public record UserResponse(
+        UUID id,
+        String username,
+        Instant createdAt) {
+}
