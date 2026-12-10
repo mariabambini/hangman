@@ -6,9 +6,9 @@ import { createTheme } from '@mui/material/styles'
 
 const theme = createTheme({
   palette: {
-    primary: { main: '#4f46e5' },   // índigo
-    secondary: { main: '#f59e0b' }, // âmbar
-    background: { default: '#f5f5fb' },
+    primary: { main: '#a8321c' },   // vermelho alaranjado (tijolo)
+    secondary: { main: '#d4a017' }, // mostarda
+    background: { default: '#faf6f3' },
   },
   shape: {
     borderRadius: 10,

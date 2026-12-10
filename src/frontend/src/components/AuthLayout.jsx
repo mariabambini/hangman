@@ -9,7 +9,7 @@ import Typography from '@mui/material/Typography'
 import Logo from './Logo.jsx'
 
 // Fundo em degradê compartilhado pelas telas iniciais.
-export const gradientBackground = 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)'
+export const gradientBackground = 'linear-gradient(135deg, #b5401f 0%, #5a140a 100%)'
 
 // Moldura das telas de login e cadastro: fundo, logo e um cartão central
 // com título e subtítulo. O formulário de cada tela entra como children.

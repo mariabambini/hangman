@@ -25,7 +25,6 @@ function HomePage() {
         background: gradientBackground,
       }}
     >
-      {/* Cartão translúcido com o logo, os textos e os botões */}
       <Stack
         spacing={4}
         sx={{
