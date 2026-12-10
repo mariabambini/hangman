@@ -71,7 +71,7 @@ function RegisterPage() {
     setLoading(true)
     try {
       await register(username.trim(), password)
-      navigate('/')
+      navigate('/rooms')
     } catch (e) {
       setError(e.message)
     } finally {

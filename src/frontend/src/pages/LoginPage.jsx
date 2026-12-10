@@ -50,7 +50,7 @@ function LoginPage() {
     setLoading(true)
     try {
       await login(username.trim(), password)
-      navigate('/')
+      navigate('/rooms')
     } catch (e) {
       setError(e.message)
     } finally {
