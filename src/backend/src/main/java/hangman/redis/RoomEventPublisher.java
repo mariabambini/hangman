@@ -1,12 +1,15 @@
-/**
- * Definição de um publisher de um Room
+/*
+ * Publisher de eventos de sala via Redis Pub/Sub
  * Criado em: 10/12/2026
  */
 
 package hangman.redis;
 
+import java.util.UUID;
+
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
+
 import tools.jackson.databind.json.JsonMapper;
 
 @Component
@@ -20,10 +23,9 @@ public class RoomEventPublisher {
         this.json = json;
     }
 
-    public void publish(RoomEvent event) {
-        String chanel = RedisKeys.events(event.roomId());
-        String message = json.writeValueAsString(event);
-
-        redis.convertAndSend(chanel, message);
+    public void publish(UUID roomId, Object message) {
+        String chanel = RedisKeys.events(roomId);
+        String payload = json.writeValueAsString(message);
+        redis.convertAndSend(chanel, payload);
     }
 }
