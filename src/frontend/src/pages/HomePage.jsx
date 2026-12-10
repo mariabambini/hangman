@@ -1,5 +1,6 @@
 /*
- * Tela inicial: apresenta o jogo e leva ao login ou ao cadastro.
+ * Tela inicial: apresenta o jogo e leva ao login ou ao cadastro,
+ * ou, para quem está logado, às salas.
  * Criado em: 10/12/2026
  */
 import { Link as RouterLink } from 'react-router'
@@ -9,8 +10,10 @@ import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
 import Logo from '../components/Logo.jsx'
 import { gradientBackground } from '../components/AuthLayout.jsx'
+import { useAuth } from '../auth/AuthContext.js'
 
 function HomePage() {
+  const { token, user, logout } = useAuth()
   return (
     <Box
       sx={{
@@ -50,36 +53,74 @@ function HomePage() {
           </Typography>
         </Stack>
 
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'center' }}>
-          <Button
-            component={RouterLink}
-            to="/login"
-            variant="contained"
-            size="large"
-            sx={{
-              bgcolor: 'common.white',
-              color: 'primary.main',
-              px: 5,
-              '&:hover': { bgcolor: 'grey.100' },
-            }}
-          >
-            Entrar
-          </Button>
-          <Button
-            component={RouterLink}
-            to="/register"
-            variant="outlined"
-            size="large"
-            sx={{
-              color: 'common.white',
-              borderColor: 'common.white',
-              px: 5,
-              '&:hover': { borderColor: 'common.white', bgcolor: 'rgba(255, 255, 255, 0.1)' },
-            }}
-          >
-            Criar conta
-          </Button>
-        </Stack>
+        {token ? (
+          // Logado: cumprimenta e oferece jogar ou sair.
+          <Stack spacing={2} sx={{ alignItems: 'center' }}>
+            <Typography sx={{ color: 'common.white', fontSize: 18 }}>
+              Olá, <strong>{user?.username ?? '...'}</strong>!
+            </Typography>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'center' }}>
+              <Button
+                component={RouterLink}
+                to="/rooms"
+                variant="contained"
+                size="large"
+                sx={{
+                  bgcolor: 'common.white',
+                  color: 'primary.main',
+                  px: 5,
+                  '&:hover': { bgcolor: 'grey.100' },
+                }}
+              >
+                Jogar
+              </Button>
+              <Button
+                onClick={logout}
+                variant="outlined"
+                size="large"
+                sx={{
+                  color: 'common.white',
+                  borderColor: 'common.white',
+                  px: 5,
+                  '&:hover': { borderColor: 'common.white', bgcolor: 'rgba(255, 255, 255, 0.1)' },
+                }}
+              >
+                Sair
+              </Button>
+            </Stack>
+          </Stack>
+        ) : (
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'center' }}>
+            <Button
+              component={RouterLink}
+              to="/login"
+              variant="contained"
+              size="large"
+              sx={{
+                bgcolor: 'common.white',
+                color: 'primary.main',
+                px: 5,
+                '&:hover': { bgcolor: 'grey.100' },
+              }}
+            >
+              Entrar
+            </Button>
+            <Button
+              component={RouterLink}
+              to="/register"
+              variant="outlined"
+              size="large"
+              sx={{
+                color: 'common.white',
+                borderColor: 'common.white',
+                px: 5,
+                '&:hover': { borderColor: 'common.white', bgcolor: 'rgba(255, 255, 255, 0.1)' },
+              }}
+            >
+              Criar conta
+            </Button>
+          </Stack>
+        )}
       </Stack>
     </Box>
   )
