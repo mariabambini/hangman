@@ -1,3 +1,7 @@
+/*
+ * Valida o token JWT antes das rotas protegidas.
+ * Criado em: 09/12/2026
+ */
 package hangman.auth;
 
 import io.jsonwebtoken.JwtException;
@@ -28,7 +32,7 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
     /**
      * Roda antes do controller. Retorna {@code true} para deixar a requisição
      * seguir; se o token estiver ausente ou inválido, lança
-     * {@link InvalidTokenException} (convertida em 401 pelo ApiExceptionHandler).
+     * {@link AuthExceptions.InvalidToken} (convertida em 401 pelo ApiExceptionHandler).
      */
     @Override
     public boolean preHandle(HttpServletRequest request,
@@ -42,7 +46,7 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
 
         String header = request.getHeader("Authorization");
         if (header == null || !header.startsWith("Bearer ")) {
-            throw new InvalidTokenException();
+            throw new AuthExceptions.InvalidToken();
         }
 
         String token = header.substring("Bearer ".length());
@@ -52,7 +56,7 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
         } catch (JwtException | IllegalArgumentException e) {
             // JwtException: assinatura falsa, token vencido ou malformado.
             // IllegalArgumentException: subject que não é um UUID válido.
-            throw new InvalidTokenException();
+            throw new AuthExceptions.InvalidToken();
         }
         return true;
     }

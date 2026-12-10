@@ -1,6 +1,10 @@
+/*
+ * Endpoints de usuários (/api/users).
+ * Criado em: 09/12/2026
+ */
 package hangman.user;
 
-import hangman.auth.InvalidTokenException;
+import hangman.auth.AuthExceptions;
 import hangman.auth.JwtAuthInterceptor;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,7 +37,7 @@ public class UserController {
     @GetMapping("/me")
     public UserResponse me(@RequestAttribute(JwtAuthInterceptor.USER_ID_ATTRIBUTE) UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(InvalidTokenException::new);
+                .orElseThrow(AuthExceptions.InvalidToken::new);
         return new UserResponse(user.getId(), user.getUsername(), user.getCreatedAt());
     }
 }

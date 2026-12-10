@@ -1,8 +1,10 @@
+/*
+ * Converte exceções em respostas HTTP de erro.
+ * Criado em: 09/12/2026
+ */
 package hangman.common;
 
-import hangman.auth.InvalidCredentialsException;
-import hangman.auth.InvalidTokenException;
-import hangman.auth.UsernameAlreadyExistsException;
+import hangman.auth.AuthExceptions;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -20,9 +22,9 @@ public class ApiExceptionHandler {
     /**
      * Username já cadastrado: responde 409 (Conflict).
      */
-    @ExceptionHandler(UsernameAlreadyExistsException.class)
+    @ExceptionHandler(AuthExceptions.UsernameAlreadyExists.class)
     @ResponseStatus(HttpStatus.CONFLICT)
-    public ApiError handleUsernameExists(UsernameAlreadyExistsException ex) {
+    public ApiError handleUsernameExists(AuthExceptions.UsernameAlreadyExists ex) {
         return new ApiError(ex.getMessage());
     }
 
@@ -30,9 +32,9 @@ public class ApiExceptionHandler {
      * Login com usuário inexistente ou senha errada: responde 401 (Unauthorized),
      * sempre com a mesma mensagem.
      */
-    @ExceptionHandler(InvalidCredentialsException.class)
+    @ExceptionHandler(AuthExceptions.InvalidCredentials.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    public ApiError handleInvalidCredentials(InvalidCredentialsException ex) {
+    public ApiError handleInvalidCredentials(AuthExceptions.InvalidCredentials ex) {
         return new ApiError(ex.getMessage());
     }
 
@@ -53,9 +55,9 @@ public class ApiExceptionHandler {
      * Token JWT ausente ou inválido em rota protegida: responde 401
      * (Unauthorized).
      */
-    @ExceptionHandler(InvalidTokenException.class)
+    @ExceptionHandler(AuthExceptions.InvalidToken.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    public ApiError handleInvalidToken(InvalidTokenException ex) {
+    public ApiError handleInvalidToken(AuthExceptions.InvalidToken ex) {
         return new ApiError(ex.getMessage());
     }
 }

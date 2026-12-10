@@ -1,3 +1,7 @@
+/*
+ * Gera e valida tokens JWT.
+ * Criado em: 09/12/2026
+ */
 package hangman.auth;
 
 import io.jsonwebtoken.Claims;

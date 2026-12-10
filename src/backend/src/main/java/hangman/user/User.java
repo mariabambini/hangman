@@ -1,9 +1,17 @@
+/*
+ * Entidade do usuário (tabela users).
+ * Criado em: 09/12/2026
+ */
 package hangman.user;
 
 import jakarta.persistence.*;
 import java.util.UUID;
 import java.time.Instant;
 
+/**
+ * Usuário cadastrado, mapeado para a tabela {@code users}. A senha é guardada
+ * só como hash.
+ */
 @Entity
 @Table(name = "users")
 public class User {
@@ -29,6 +37,13 @@ public class User {
     protected User() {
     }
 
+    /**
+     * Cria um novo usuário. O id é gerado pelo banco ao salvar, e a data de
+     * criação é preenchida com o instante atual.
+     *
+     * @param username     nome de usuário
+     * @param passwordHash hash da senha (BCrypt), nunca a senha em texto puro
+     */
     public User(String username, String passwordHash) {
         this.username = username;
         this.passwordHash = passwordHash;

@@ -1,3 +1,7 @@
+/*
+ * Endpoints de cadastro e login (/api/auth).
+ * Criado em: 09/12/2026
+ */
 package hangman.auth;
 
 import org.springframework.http.HttpStatus;
@@ -17,6 +21,9 @@ import jakarta.validation.Valid;
 public class AuthController {
     private final AuthService authService;
 
+    /**
+     * Recebe o AuthService do Spring (injeção pelo construtor).
+     */
     public AuthController(AuthService authService) {
         this.authService = authService;
     }
@@ -26,7 +33,7 @@ public class AuthController {
      */
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
+    public AuthDtos.AuthResponse register(@Valid @RequestBody AuthDtos.RegisterRequest request) {
         return authService.register(request);
     }
 
@@ -34,7 +41,7 @@ public class AuthController {
      * POST /api/auth/login: autentica o usuário e devolve o token (200).
      */
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+    public AuthDtos.AuthResponse login(@Valid @RequestBody AuthDtos.LoginRequest request) {
         return authService.login(request);
     }
 }
