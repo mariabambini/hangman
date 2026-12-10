@@ -1,3 +1,8 @@
+/*
+ * Define a entidade persistida e as regras básicas de uma sala.
+ * Data última atualização: 09/12/2026
+ */
+
 package hangman.room;
 
 import java.time.Instant;
@@ -22,6 +27,8 @@ import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "rooms")
+
+/* Representa uma sala persistida, seu proprietário e seus participantes. */
 public class Room {
     public static final int DEFAULT_MAX_PLAYERS = 10;
 
@@ -56,9 +63,11 @@ public class Room {
     @Version
     private long version;
 
+    /* Permite que o JPA reconstrua a entidade sem usá-la diretamente. */
     protected Room() {
     }
 
+    /* Cria uma sala com o usuário autenticado como primeiro participante. */
     public Room(String name, User owner) {
         this.name = name;
         this.owner = owner;
@@ -66,6 +75,7 @@ public class Room {
         this.participants.add(owner);
     }
 
+    /* Atualiza o status conforme a quantidade de participantes e a capacidade. */ 
     public void updateStatus() {
         if (participants.isEmpty()) {
             status = RoomStatus.CLOSED;
@@ -76,34 +86,42 @@ public class Room {
         }
     }
 
+    /* Retorna o identificador único da sala. */ 
     public UUID getId() {
         return id;
     }
 
+    /* Retorna o nome configurado para a sala. */ 
     public String getName() {
         return name;
     }
 
+    /* Retorna o proprietário atual da sala. */ 
     public User getOwner() {
         return owner;
     }
 
+    /* Altera o proprietário quando o anterior deixa a sala. */ 
     public void setOwner(User owner) {
         this.owner = owner;
     }
 
+    /* Retorna os usuários participantes da sala. */ 
     public Set<User> getParticipants() {
         return participants;
     }
 
+    /* Retorna o status atual da sala. */ 
     public RoomStatus getStatus() {
         return status;
     }
 
+    /* Retorna a capacidade máxima configurada para a sala. */ 
     public int getMaxPlayers() {
         return maxPlayers;
     }
 
+    /* Retorna a data e hora de criação da sala. */ 
     public Instant getCreatedAt() {
         return createdAt;
     }
