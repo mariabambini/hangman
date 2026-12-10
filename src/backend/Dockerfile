@@ -21,6 +21,11 @@ RUN ./mvnw package -DskipTests -B
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 
+# curl é usado pelo healthcheck do docker-compose (GET /actuator/health).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN useradd --system --no-create-home spring
 USER spring
 
