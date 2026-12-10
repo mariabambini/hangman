@@ -39,7 +39,7 @@ hangman/
 │    └── frontend/           # Interface web (React + Vite)
 ├── docs/
 │    └── assets/
-├── docker-compose.yml       # PostgreSQL e Redis
+├── docker-compose.yml       # PostgreSQL, Redis, backend e Nginx
 ├── .env.example             # Modelo das variáveis de ambiente
 └── README.md
 ```
@@ -47,9 +47,8 @@ hangman/
 ## Como executar
 
 ### Pré-requisitos
-* Java 25;
-* Node.js 24 e npm;
-* Docker e Docker Compose.
+* Docker e Docker Compose;
+* Para o desenvolvimento local (passo 3): Java 25, Node.js 24 e npm.
 
 ### 1. Variáveis de ambiente
 Copie o arquivo de exemplo e ajuste os valores, se necessário:
@@ -66,6 +65,8 @@ cp .env.example .env
 | `POSTGRES_PORT` | Porta do PostgreSQL na máquina local | `5433` |
 | `JWT_SECRET` | Chave de assinatura dos tokens JWT (mínimo 32 caracteres; a mesma em todas as instâncias do backend) | valor de desenvolvimento |
 | `JWT_EXPIRATION` | Validade do token em milissegundos | `86400000` (24 h) |
+| `HTTP_PORT` | Porta do Nginx na máquina local (execução com Docker) | `80` |
+| `BACKEND_REPLICAS` | Quantidade de instâncias do backend (execução com Docker) | `3` |
 
 Para gerar um valor para o `JWT_SECRET`:
 
@@ -75,15 +76,31 @@ openssl rand -base64 48
 
 > O PostgreSQL utiliza a porta `5433` na máquina local para não entrar em conflito com uma instalação local do PostgreSQL, que normalmente ocupa a `5432`. Dentro do container, a porta continua sendo `5432`.
 
-### 2. Banco de dados e cache
-Na raiz do projeto, suba o PostgreSQL e o Redis:
+### 2. Executar tudo com Docker
+Na raiz do projeto, um comando sobe o sistema inteiro: PostgreSQL, Redis, as réplicas do backend e o Nginx com o frontend.
 
 ```bash
-docker compose up -d
+docker compose up --build -d
+docker compose ps   # aguarde todos os serviços aparecerem como "healthy"
+```
+
+Acesse `http://localhost`. O Nginx é o único ponto de entrada: ele entrega o frontend e repassa as requisições de `/api` para as réplicas do backend, que não ficam acessíveis diretamente.
+
+```bash
+docker compose logs -f backend             # logs de todas as réplicas do backend
+docker compose up -d --scale backend=5     # muda a quantidade de réplicas sem editar o .env
+```
+
+### 3. Desenvolvimento local
+Para desenvolver, é mais rápido rodar o backend e o frontend fora do Docker, que recarregam a cada alteração. Nesse caso, o Docker sobe só o banco e o cache.
+
+#### Banco de dados e cache
+```bash
+docker compose up -d postgres redis
 docker compose ps   # o postgres deve aparecer como "healthy"
 ```
 
-### 3. Backend
+#### Backend
 ```bash
 cd src/backend
 ./mvnw spring-boot:run
@@ -102,14 +119,14 @@ curl localhost:8080/actuator/health
 > ./mvnw spring-boot:run
 > ```
 
-### 4. Frontend
+#### Frontend
 ```bash
 cd src/frontend
 npm install
 npm run dev
 ```
 
-O frontend fica disponível em `http://localhost:5173`.
+O frontend fica disponível em `http://localhost:5173`. O Vite repassa as requisições de `/api` para o backend em `localhost:8080`.
 
 ### Encerrar
 ```bash

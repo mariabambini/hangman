@@ -54,6 +54,10 @@ services:
       retries: 5
       start_period: 30s
     restart: unless-stopped
+    # Quantas cópias do backend sobem. Todas usam a mesma imagem e o mesmo
+    # JWT_SECRET; o Nginx distribui as requisições entre elas.
+    deploy:
+      replicas: ${BACKEND_REPLICAS:-3}
 
   nginx:
     build: ./src/frontend
