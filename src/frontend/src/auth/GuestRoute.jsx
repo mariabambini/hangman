@@ -6,13 +6,13 @@ import { Navigate } from 'react-router'
 import { useAuth } from './AuthContext.js'
 
 function GuestRoute({ children }) {
-    const { token } = useAuth()
+  const { token } = useAuth()
 
-    if (token) {
-        return <Navigate to="/rooms" replace />
-    }
+  if (token) {
+    return <Navigate to="/rooms" replace />
+  }
 
-    return children
+  return children
 }
 
 export default GuestRoute

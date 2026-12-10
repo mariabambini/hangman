@@ -20,10 +20,10 @@ import Alert from '@mui/material/Alert'
 function validate(username, password) {
   const errors = {}
   if (!username.trim()) {
-    errors.username = "Informe o usuário"
+    errors.username = 'Informe o usuário'
   }
   if (!password.trim()) {
-    errors.password = "Informe uma senha"
+    errors.password = 'Informe uma senha'
   }
   return errors
 }

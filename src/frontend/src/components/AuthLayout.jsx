@@ -41,9 +41,7 @@ function AuthLayout({ title, subtitle, children }) {
           <Typography variant="h5" component="h1">
             {title}
           </Typography>
-          <Typography sx={{ color: 'text.secondary', mb: 3 }}>
-            {subtitle}
-          </Typography>
+          <Typography sx={{ color: 'text.secondary', mb: 3 }}>{subtitle}</Typography>
 
           {children}
         </Paper>

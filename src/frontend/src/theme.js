@@ -6,7 +6,7 @@ import { createTheme } from '@mui/material/styles'
 
 const theme = createTheme({
   palette: {
-    primary: { main: '#a8321c' },   // vermelho alaranjado (tijolo)
+    primary: { main: '#a8321c' }, // vermelho alaranjado (tijolo)
     secondary: { main: '#d4a017' }, // mostarda
     background: { default: '#faf6f3' },
   },

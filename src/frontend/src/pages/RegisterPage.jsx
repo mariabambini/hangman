@@ -22,7 +22,7 @@ const USERNAME_MAX = 50
 const PASSWORD_MIN = 6
 const PASSWORD_MAX = 72
 
-// Confere os campos antes de chamar a API. 
+// Confere os campos antes de chamar a API.
 function validate(username, password, confirmPassword) {
   const errors = {}
   const name = username.trim()
@@ -80,10 +80,7 @@ function RegisterPage() {
   }
 
   return (
-    <AuthLayout
-      title="Criar conta"
-      subtitle="Escolha um nome de usuário para começar."
-    >
+    <AuthLayout title="Criar conta" subtitle="Escolha um nome de usuário para começar.">
       <Stack component="form" onSubmit={handleSubmit} noValidate spacing={2}>
         {error && <Alert severity="error">{error}</Alert>}
 
@@ -144,13 +141,7 @@ function RegisterPage() {
           }}
         />
 
-        <Button
-          type="submit"
-          variant="contained"
-          size="large"
-          fullWidth
-          loading={loading}
-        >
+        <Button type="submit" variant="contained" size="large" fullWidth loading={loading}>
           Cadastrar
         </Button>
 

@@ -58,7 +58,11 @@ function HomePage() {
             <Typography sx={{ color: 'common.white', fontSize: 18 }}>
               Olá, <strong>{user?.username ?? '...'}</strong>!
             </Typography>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'center' }}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={2}
+              sx={{ justifyContent: 'center' }}
+            >
               <Button
                 component={RouterLink}
                 to="/rooms"
@@ -89,7 +93,11 @@ function HomePage() {
             </Stack>
           </Stack>
         ) : (
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'center' }}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+            sx={{ justifyContent: 'center' }}
+          >
             <Button
               component={RouterLink}
               to="/login"
