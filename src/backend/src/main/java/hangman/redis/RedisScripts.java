@@ -1,8 +1,7 @@
-/**
- * Execução dos scritps Redis em lua
+/*
+ * Carregamento dos scripts Lua do Redis
  * Criado em: 10/12/2026
  */
-
 package hangman.redis;
 
 import org.springframework.core.io.ClassPathResource;
@@ -10,6 +9,9 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
 
+/**
+ * Scripts Lua carregados do classpath
+ */
 @Component
 public class RedisScripts {
 
@@ -33,7 +35,6 @@ public class RedisScripts {
 
     private static RedisScript<String> load(String name) {
         DefaultRedisScript<String> script = new DefaultRedisScript<>();
-        
         script.setLocation(new ClassPathResource("redis/" + name + ".lua"));
         script.setResultType(String.class);
 
