@@ -1,3 +1,7 @@
+/*
+ * Ponto de entrada da aplicação Spring Boot.
+ * Criado em: 08/12/2026
+ */
 package hangman;
 
 import org.springframework.boot.SpringApplication;
