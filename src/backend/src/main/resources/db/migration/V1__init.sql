@@ -40,7 +40,7 @@ CREATE TABLE match_players (
     match_id        uuid        NOT NULL REFERENCES matches (id),
     user_id         uuid        NOT NULL REFERENCES users (id),
     score           integer     NOT NULL DEFAULT 0,
-    lives_remaining smallint    NOT NULL CHECK (lives_remaining >= 0),
+    lives_remaining integer     NOT NULL CHECK (lives_remaining >= 0),
     result          varchar(10) NOT NULL CHECK (result IN ('WON', 'LOST', 'DRAW')),
     PRIMARY KEY (match_id, user_id)
 );
