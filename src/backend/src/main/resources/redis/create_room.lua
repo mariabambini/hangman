@@ -14,24 +14,22 @@
 -- ARGV[7]=createdAt (ms)
 -- ARGV[8]=TTL (s)
 
-if redis.call('EXISTS', KEYS[3]) == 1 then
-  return cjson.encode({error = 'ALREADY_IN_ROOM'})
+local current = redis.call('GET', KEYS[3])
+
+if current and current ~= ARGV[3]
+    and redis.call('HEXISTS', 'room:' .. current .. ':players', ARGV[1]) == 1 then
+        return cjson.encode({error = 'ALREADY_IN_ROOM'})
 end
 
 redis.call('HSET', KEYS[1],
            'name', ARGV[4],
-           'status',
-           'WAITING',
-           'creatorId',
-           ARGV[1],
-           'maxPlayers',
-           ARGV[5],
-           'createdAt',
-           ARGV[6],
-           'seq',
-           0)
+           'status', 'WAITING',
+           'creatorId', ARGV[1],
+           'maxPlayers', ARGV[5],
+           'createdAt', ARGV[6],
+           'seq', 0)
 redis.call('HSET', KEYS[2], ARGV[1], ARGV[2])
-redis.call('SET', KEYS[3], ARGV[3], 'EX', ARGV[8])
+redis.call('SET', KEYS[3], ARGV[3])
 redis.call('ZADD', KEYS[4], ARGV[7], ARGV[3])
 redis.call('EXPIRE', KEYS[1], ARGV[8])
 redis.call('EXPIRE', KEYS[2], ARGV[8])

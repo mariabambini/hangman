@@ -13,14 +13,14 @@
 
 local function err(code) return cjson.encode({error = code}) end
 
-if redis.call('EXISTS', KEYS[1]) == 0 then 
-    return err('ROOM_NOT_FOUND') 
+if redis.call('EXISTS', KEYS[1]) == 0 then
+    return err('ROOM_NOT_FOUND')
 end
 
 local username = redis.call('HGET', KEYS[2], ARGV[1])
 
-if not username then 
-    return err('NOT_IN_ROOM') 
+if not username then
+    return err('NOT_IN_ROOM')
 end
 
 redis.call('HDEL', KEYS[2], ARGV[1])
@@ -38,17 +38,17 @@ end
 local finished, endReason = false, nil
 
 if redis.call('HGET', KEYS[1], 'status') == 'PLAYING'
-              and redis.call('HEXISTS', KEYS[5], 'lives:' .. ARGV[1]) == 1 then
+        and redis.call('HEXISTS', KEYS[5], 'lives:' .. ARGV[1]) == 1 then
     redis.call('HSET', KEYS[5], 'lives:' .. ARGV[1], 0, 'left:' .. ARGV[1], 1)
 
     local fields = redis.call('HGETALL', KEYS[5])
     local active = false
 
     for i = 1, #fields, 2 do
-    if string.sub(fields[i], 1, 6) == 'lives:' and tonumber(fields[i + 1]) > 0 then
-        active = true
-        break
-    end
+        if string.sub(fields[i], 1, 6) == 'lives:' and tonumber(fields[i + 1]) > 0 then
+            active = true
+            break
+        end
     end
 
     if not active then finished, endReason = true, 'ALL_ELIMINATED' end
@@ -76,4 +76,4 @@ redis.call('EXPIRE', KEYS[2], ARGV[3])
 redis.call('EXPIRE', KEYS[5], ARGV[3])
 
 return cjson.encode({ok = true, username = username, creatorId = creatorId, seq = seq,
-finished = finished, endReason = endReason, finishedSeq = finishedSeq})
+    finished = finished, endReason = endReason, finishedSeq = finishedSeq})

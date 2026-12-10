@@ -7,7 +7,7 @@
 -- ARGV[1]=userId
 -- ARGV[2]=letra
 -- ARGV[3]=pontos por letra
--- ARGV[4]=portus por conclusão
+-- ARGV[4]=pontos por conclusão
 -- ARGV[5]=TTL (s)
 -- ARGV[6]=agora
 

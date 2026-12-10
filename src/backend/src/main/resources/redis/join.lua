@@ -1,4 +1,3 @@
-
 -- Script para entrar na sala
 -- Criado em: 10/12/2026
 
@@ -13,29 +12,31 @@
 
 local function err(code) return cjson.encode({error = code}) end
 
-if redis.call('EXISTS', KEYS[1]) == 0 then 
-    return err('ROOM_NOT_FOUND') end
+if redis.call('EXISTS', KEYS[1]) == 0 then
+    return err('ROOM_NOT_FOUND')
+end
 
 local current = redis.call('GET', KEYS[3])
-
-if current and current ~= ARGV[3] then 
-    return err('ALREADY_IN_ROOM') end
+if current and current ~= ARGV[3]
+    and redis.call('HEXISTS', 'room:' .. current .. ':players', ARGV[1]) == 1 then
+    return err('ALREADY_IN_ROOM')
+end
 
 if redis.call('HEXISTS', KEYS[2], ARGV[1]) == 1 then
-    redis.call('SET', KEYS[3], ARGV[3], 'EX', ARGV[4])
-
+    redis.call('SET', KEYS[3], ARGV[3])
     return cjson.encode({ok = true, joined = false, seq = tonumber(redis.call('HGET', KEYS[1], 'seq'))})
 end
 
-if redis.call('HGET', KEYS[1], 'status') == 'PLAYING' then 
-    return err('GAME_IN_PROGRESS') end
+if redis.call('HGET', KEYS[1], 'status') == 'PLAYING' then
+    return err('GAME_IN_PROGRESS')
+end
 
 if redis.call('HLEN', KEYS[2]) >= tonumber(redis.call('HGET', KEYS[1], 'maxPlayers')) then
     return err('ROOM_FULL')
 end
 
 redis.call('HSET', KEYS[2], ARGV[1], ARGV[2])
-redis.call('SET', KEYS[3], ARGV[3], 'EX', ARGV[4])
+redis.call('SET', KEYS[3], ARGV[3])
 
 local seq = redis.call('HINCRBY', KEYS[1], 'seq', 1)
 
