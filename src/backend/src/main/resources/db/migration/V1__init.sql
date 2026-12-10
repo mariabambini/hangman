@@ -1,3 +1,8 @@
+/*
+  Criação das relações no PostgresSQL
+  Criado em: 10/12/2026
+*/
+
 CREATE TABLE users (
     id            uuid         PRIMARY KEY,
     username      varchar(50)  NOT NULL UNIQUE,
