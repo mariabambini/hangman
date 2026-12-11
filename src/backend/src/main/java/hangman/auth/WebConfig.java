@@ -1,3 +1,7 @@
+/*
+ * Registra o interceptor JWT nas rotas /api/**.
+ * Criado em: 09/12/2026
+ */
 package hangman.auth;
 
 import org.springframework.context.annotation.Configuration;
