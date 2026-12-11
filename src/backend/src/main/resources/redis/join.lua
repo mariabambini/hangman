@@ -1,5 +1,5 @@
 -- Script para entrar na sala
--- Data última atualização: 10/12/2026
+-- Criado em: 10/12/2026
 
 -- KEYS[1]=room:{id}
 -- KEYS[2]=room:{id}:players
@@ -28,12 +28,10 @@ if redis.call('HEXISTS', KEYS[2], ARGV[1]) == 1 then
     return cjson.encode({ok = true, joined = false, seq = tonumber(redis.call('HGET', KEYS[1], 'seq'))})
 end
 
-local status = redis.call('HGET', KEYS[1], 'status')
-if status == 'PLAYING' then
+-- Só não é possível entrar durante uma partida. Uma sala FINISHED continua
+-- aberta: ela pode ter várias partidas, e quem entra espera o próximo START.
+if redis.call('HGET', KEYS[1], 'status') == 'PLAYING' then
     return err('GAME_IN_PROGRESS')
-end
-if status == 'FINISHED' then
-    return err('ROOM_FINISHED')
 end
 
 if redis.call('HLEN', KEYS[2]) >= tonumber(redis.call('HGET', KEYS[1], 'maxPlayers')) then
@@ -43,13 +41,11 @@ end
 redis.call('HSET', KEYS[2], ARGV[1], ARGV[2])
 redis.call('SET', KEYS[3], ARGV[3])
 
-local status = redis.call('HGET', KEYS[1], 'status')
-if status == 'WAITING' or status == 'FULL' then
-    if redis.call('HLEN', KEYS[2]) >= tonumber(redis.call('HGET', KEYS[1], 'maxPlayers')) then
-        redis.call('HSET', KEYS[1], 'status', 'FULL')
-    else
-        redis.call('HSET', KEYS[1], 'status', 'WAITING')
-    end
+-- A sala volta a esperar o próximo START: FULL se encheu, WAITING se ainda há vaga
+if redis.call('HLEN', KEYS[2]) >= tonumber(redis.call('HGET', KEYS[1], 'maxPlayers')) then
+    redis.call('HSET', KEYS[1], 'status', 'FULL')
+else
+    redis.call('HSET', KEYS[1], 'status', 'WAITING')
 end
 
 local seq = redis.call('HINCRBY', KEYS[1], 'seq', 1)

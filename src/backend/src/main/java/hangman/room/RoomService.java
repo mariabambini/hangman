@@ -92,8 +92,11 @@ public class RoomService {
                 redis.opsForZSet().remove(RedisKeys.ROOMS_INDEX, value);
                 continue;
             }
-            if (parseStatus(stringValue(room, "status")) == RoomStatus.WAITING) {
-                rooms.add(toSummary(roomId, room));
+            // FINISHED também aceita jogadores: a sala pode ter várias partidas
+            RoomStatus status = parseStatus(stringValue(room, "status"));
+            if (status == RoomStatus.WAITING || status == RoomStatus.FINISHED) {
+                RoomResponse.Summary summary = toSummary(roomId, room);
+                if (summary.participantCount() < summary.maxPlayers()) rooms.add(summary);
             }
         }
         return rooms;
@@ -213,7 +216,6 @@ public class RoomService {
             case "ROOM_FULL" -> throw new RoomExceptions.RoomCapacity();
             case "GAME_IN_PROGRESS" -> throw new RoomExceptions.RoomParticipant("A partida já iniciou");
             case "ALREADY_IN_ROOM" -> throw new RoomExceptions.RoomParticipant("Usuário já participa de outra sala");
-            case "ROOM_FINISHED" -> throw new RoomExceptions.RoomParticipant("A partida da sala já terminou");
             default -> throw new RoomExceptions.RoomParticipant("Não foi possível entrar na sala");
         }
     }
