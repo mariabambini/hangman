@@ -4,6 +4,7 @@
  */
 package hangman.ws;
 
+import java.io.IOException;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -14,6 +15,9 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
+
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Trata as conexões WebSocket dos jogadores.
@@ -33,10 +37,12 @@ public class GameWSHandler extends TextWebSocketHandler {
     private static final Logger log = LoggerFactory.getLogger(GameWSHandler.class);
 
     private final SessionRegistry registry;
+    private final JsonMapper json;
 
-    /** Recebe o registro do Spring (injeção pelo construtor). */
-    public GameWSHandler(SessionRegistry registry) {
+    /** Recebe o registro e o conversor de JSON do Spring (injeção pelo construtor). */
+    public GameWSHandler(SessionRegistry registry, JsonMapper json) {
         this.registry = registry;
+        this.json = json;
     }
 
     /**
@@ -55,6 +61,36 @@ public class GameWSHandler extends TextWebSocketHandler {
         safe(session).sendMessage(new TextMessage("Jogador conectado: " + userId));
     }
 
+    /**
+     * Chamado a cada mensagem de texto do cliente. Converte o JSON em
+     * {@link ClientMessage} e decide o que fazer pelo type. Erros viram uma
+     * mensagem ERROR para o cliente, sem fechar a conexão.
+     */
+    @Override
+    protected void handleTextMessage(WebSocketSession session, TextMessage textMessage) throws Exception {
+        ClientMessage message;
+        try {
+            message = json.readValue(textMessage.getPayload(), ClientMessage.class);
+        } catch (JacksonException e) {
+            send(session, ServerMessage.error(null, "INVALID_MESSAGE", "Mensagem não é um JSON válido."));
+            return;
+        }
+
+        if (message.type() == null) {
+            send(session, ServerMessage.error(message.requestId(), "INVALID_MESSAGE", "Campo type ausente."));
+            return;
+        }
+
+        switch (message.type()) {
+            case "JOIN_ROOM", "LEAVE_ROOM", "LETTER_GUESSED" ->
+                send(session, ServerMessage.error(message.requestId(), "NOT_IMPLEMENTED",
+                        "Tipo ainda não implementado: " + message.type()));
+            default ->
+                send(session, ServerMessage.error(message.requestId(), "UNKNOWN_TYPE",
+                        "Tipo desconhecido: " + message.type()));
+        }
+    }
+
     /** Chamado quando a conexão termina. */
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
@@ -69,5 +105,10 @@ public class GameWSHandler extends TextWebSocketHandler {
      */
     static WebSocketSession safe(WebSocketSession session) {
         return (WebSocketSession) session.getAttributes().get(SAFE_SESSION);
+    }
+
+    /** Converte a mensagem para JSON e envia pela versão segura da sessão. */
+    private void send(WebSocketSession session, ServerMessage message) throws IOException {
+        safe(session).sendMessage(new TextMessage(json.writeValueAsString(message)));
     }
 }
