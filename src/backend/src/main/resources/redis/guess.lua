@@ -95,5 +95,5 @@ end
 for i = 1, 3 do redis.call('EXPIRE', KEYS[i], ARGV[5]) end
 
 return cjson.encode({ok = true, correct = correct, letter = ARGV[2], wordState = state,
-    score = score, lives = lives, eliminated = (lives <= 0), seq = seq,
+    guessed = guessed, score = score, lives = lives, eliminated = (lives <= 0), seq = seq,
     finished = finished, endReason = endReason, finishedSeq = finishedSeq})
