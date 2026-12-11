@@ -1,16 +1,20 @@
 /*
  * Converte exceções em respostas HTTP de erro.
- * Criado em: 09/12/2026
+ * Data última atualização: 11/12/2026
  */
+
 package hangman.common;
 
-import hangman.auth.AuthExceptions;
 import java.util.stream.Collectors;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import hangman.auth.AuthExceptions;
+import hangman.room.RoomExceptions;
 
 /**
  * Intercepta as exceções lançadas pelos controllers e as converte em respostas
@@ -58,6 +62,33 @@ public class ApiExceptionHandler {
     @ExceptionHandler(AuthExceptions.InvalidToken.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ApiError handleInvalidToken(AuthExceptions.InvalidToken ex) {
+        return new ApiError(ex.getMessage());
+    }
+
+    /**
+     * Sala inexistente: responde 404 (Not Found).
+     */
+    @ExceptionHandler(RoomExceptions.RoomNotFound.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ApiError handleRoomNotFound(RoomExceptions.RoomNotFound ex) {
+        return new ApiError(ex.getMessage());
+    }
+
+    /**
+     * Sala cheia ou indisponível: responde 409 (Conflict).
+     */
+    @ExceptionHandler(RoomExceptions.RoomCapacity.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ApiError handleRoomCapacity(RoomExceptions.RoomCapacity ex) {
+        return new ApiError(ex.getMessage());
+    }
+
+    /**
+     * Estado inválido de participante: responde 409 (Conflict).
+     */
+    @ExceptionHandler(RoomExceptions.RoomParticipant.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ApiError handleRoomParticipant(RoomExceptions.RoomParticipant ex) {
         return new ApiError(ex.getMessage());
     }
 }

@@ -16,6 +16,10 @@ spring:
 hangman:
   redis:
     room-ttl: 30m
+  game:
+    # Pontos por ocorrência de letra acertada e bônus para quem completa a palavra
+    points-per-letter: 10
+    completion-bonus: 50
 
 server:
   port: ${PORT:8080}

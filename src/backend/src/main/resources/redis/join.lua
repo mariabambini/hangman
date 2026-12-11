@@ -28,6 +28,8 @@ if redis.call('HEXISTS', KEYS[2], ARGV[1]) == 1 then
     return cjson.encode({ok = true, joined = false, seq = tonumber(redis.call('HGET', KEYS[1], 'seq'))})
 end
 
+-- Só não é possível entrar durante uma partida. Uma sala FINISHED continua
+-- aberta: ela pode ter várias partidas, e quem entra espera o próximo START.
 if redis.call('HGET', KEYS[1], 'status') == 'PLAYING' then
     return err('GAME_IN_PROGRESS')
 end
@@ -38,6 +40,13 @@ end
 
 redis.call('HSET', KEYS[2], ARGV[1], ARGV[2])
 redis.call('SET', KEYS[3], ARGV[3])
+
+-- A sala volta a esperar o próximo START: FULL se encheu, WAITING se ainda há vaga
+if redis.call('HLEN', KEYS[2]) >= tonumber(redis.call('HGET', KEYS[1], 'maxPlayers')) then
+    redis.call('HSET', KEYS[1], 'status', 'FULL')
+else
+    redis.call('HSET', KEYS[1], 'status', 'WAITING')
+end
 
 local seq = redis.call('HINCRBY', KEYS[1], 'seq', 1)
 
