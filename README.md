@@ -109,7 +109,17 @@ npm install
 npm run dev
 ```
 
-O frontend fica disponível em `http://localhost:5173`.
+O frontend fica disponível em `http://localhost:5173`. Em desenvolvimento, o Vite repassa as requisições para `/api` ao backend em `localhost:8080`, então o backend precisa estar rodando.
+
+#### Formatação e lint
+O `npm install` também ativa um hook de *pre-commit* (Husky + lint-staged). A cada `git commit`, os arquivos do frontend que estão no commit são formatados pelo Prettier e verificados pelo ESLint. Se sobrar algum erro de lint, o commit é cancelado e o erro aparece no terminal.
+
+Para formatar ou verificar o projeto inteiro manualmente:
+
+```bash
+npm run format   # formata com o Prettier
+npm run lint     # verifica com o ESLint
+```
 
 ### Encerrar
 ```bash
