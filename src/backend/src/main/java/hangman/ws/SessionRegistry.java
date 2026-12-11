@@ -4,8 +4,9 @@
  */
 package hangman.ws;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -16,12 +17,16 @@ import org.springframework.web.socket.WebSocketSession;
  * Guarda quais conexões (sessões WebSocket) desta instância estão associadas a
  * cada sala. Cada instância conhece só as próprias conexões; as das outras
  * instâncias são alcançadas pelo Pub/Sub do Redis.
+ *
+ * As sessões são identificadas pelo id, e não pelo objeto: a sessão original e
+ * a versão segura para várias threads (o decorator) são objetos diferentes,
+ * mas têm o mesmo id.
  */
 @Component
 public class SessionRegistry {
 
-    /** sala -> sessões associadas a ela */
-    private final Map<UUID, Set<WebSocketSession>> sessionsByRoom = new ConcurrentHashMap<>();
+    /** sala -> (id da sessão -> sessão) */
+    private final Map<UUID, Map<String, WebSocketSession>> sessionsByRoom = new ConcurrentHashMap<>();
 
     /** id da sessão -> sala (caminho inverso, para remover sem percorrer todas as salas) */
     private final Map<String, UUID> roomBySession = new ConcurrentHashMap<>();
@@ -32,9 +37,9 @@ public class SessionRegistry {
 
         sessionsByRoom.compute(roomId, (id, sessions) -> {
             if (sessions == null) {
-                sessions = ConcurrentHashMap.newKeySet();
+                sessions = new ConcurrentHashMap<>();
             }
-            sessions.add(session);
+            sessions.put(session.getId(), session);
             return sessions;
         });
         roomBySession.put(session.getId(), roomId);
@@ -51,13 +56,14 @@ public class SessionRegistry {
         }
 
         sessionsByRoom.computeIfPresent(roomId, (id, sessions) -> {
-            sessions.remove(session);
+            sessions.remove(session.getId());
             return sessions.isEmpty() ? null : sessions;
         });
     }
 
     /** Sessões desta instância associadas à sala (vazio se não houver nenhuma). */
-    public Set<WebSocketSession> sessionsInRoom(UUID roomId) {
-        return sessionsByRoom.getOrDefault(roomId, Set.of());
+    public Collection<WebSocketSession> sessionsInRoom(UUID roomId) {
+        Map<String, WebSocketSession> sessions = sessionsByRoom.get(roomId);
+        return sessions == null ? List.of() : sessions.values();
     }
 }
