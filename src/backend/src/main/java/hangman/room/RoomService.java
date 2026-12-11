@@ -89,9 +89,6 @@ public class RoomService {
         String raw = redis.execute(scripts.snapshot,
                 List.of(RedisKeys.room(roomId), RedisKeys.players(roomId), RedisKeys.game(roomId)));
         JsonNode snapshot = readResult(raw);
-        if (snapshot.has("error") && "ROOM_NOT_FOUND".equals(snapshot.path("error").asString())) {
-            throw new RoomNotFoundException();
-        }
         Map<String, String> room = hgetall(snapshot.path("room"));
         Map<String, String> players = hgetall(snapshot.path("players"));
         List<RoomResponse.ParticipantResponse> participants = players.entrySet().stream()
@@ -113,7 +110,9 @@ public class RoomService {
                 String.valueOf(roomTtl.toSeconds()));
         JsonNode result = readResult(raw);
         handleJoinError(result);
-        if (result.path("joined").asBoolean(false)) publishEvent(roomId, "PLAYER_JOINED", userId);
+        if (result.path("joined").asBoolean(false)) {
+            publishEvent(roomId, "PLAYER_JOINED", userId);
+        }
         return getById(roomId);
     }
 
@@ -128,7 +127,7 @@ public class RoomService {
         JsonNode result = readResult(raw);
         handleLeaveError(result);
         publishEvent(roomId, "PLAYER_LEFT", userId);
-        if (result.path("roomEmpty").asBoolean(false)) throw new RoomNotFoundException();
+        if (result.path("roomEmpty").asBoolean(false)) throw new RoomExceptions.RoomNotFound();
         return getById(roomId);
     }
 
@@ -182,18 +181,18 @@ public class RoomService {
 
     /** Traduz os erros da criação da sala. */
     private void handleCreateError(JsonNode result) {
-        if (result.has("error")) throw new RoomParticipantException("Usuário já participa de outra sala");
+        if (result.has("error")) throw new RoomExceptions.RoomParticipant("Usuário já participa de outra sala");
     }
 
     /** Traduz os erros da entrada na sala. */
     private void handleJoinError(JsonNode result) {
         if (!result.has("error")) return;
         switch (result.path("error").asString()) {
-            case "ROOM_NOT_FOUND" -> throw new RoomNotFoundException();
-            case "ROOM_FULL" -> throw new RoomCapacityException();
-            case "GAME_IN_PROGRESS" -> throw new RoomParticipantException("A partida já iniciou");
-            case "ALREADY_IN_ROOM" -> throw new RoomParticipantException("Usuário já participa de outra sala");
-            default -> throw new RoomParticipantException("Não foi possível entrar na sala");
+            case "ROOM_NOT_FOUND" -> throw new RoomExceptions.RoomNotFound();
+            case "ROOM_FULL" -> throw new RoomExceptions.RoomCapacity();
+            case "GAME_IN_PROGRESS" -> throw new RoomExceptions.RoomParticipant("A partida já iniciou");
+            case "ALREADY_IN_ROOM" -> throw new RoomExceptions.RoomParticipant("Usuário já participa de outra sala");
+            default -> throw new RoomExceptions.RoomParticipant("Não foi possível entrar na sala");
         }
     }
 
@@ -201,9 +200,9 @@ public class RoomService {
     private void handleLeaveError(JsonNode result) {
         if (!result.has("error")) return;
         switch (result.path("error").asString()) {
-            case "ROOM_NOT_FOUND" -> throw new RoomNotFoundException();
-            case "NOT_IN_ROOM" -> throw new RoomParticipantException("Usuário não participa da sala");
-            default -> throw new RoomParticipantException("Não foi possível sair da sala");
+            case "ROOM_NOT_FOUND" -> throw new RoomExceptions.RoomNotFound();
+            case "NOT_IN_ROOM" -> throw new RoomExceptions.RoomParticipant("Usuário não participa da sala");
+            default -> throw new RoomExceptions.RoomParticipant("Não foi possível sair da sala");
         }
     }
 }
