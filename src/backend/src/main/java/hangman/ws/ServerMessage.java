@@ -20,6 +20,11 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ServerMessage(String type, UUID roomId, String requestId, Object payload) {
 
+    /** Cópia desta mensagem respondendo ao pedido indicado. */
+    public ServerMessage withRequestId(String requestId) {
+        return new ServerMessage(type, roomId, requestId, payload);
+    }
+
     /** Monta a mensagem de erro para o pedido que falhou. */
     public static ServerMessage error(String requestId, String code, String message) {
         return new ServerMessage("ERROR", null, requestId, new ErrorPayload(code, message));

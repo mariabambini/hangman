@@ -113,7 +113,7 @@ public record RoomStatePayload(
     }
 
     /** Separa um texto como "PAE" em ["P", "A", "E"] (lista vazia se null ou vazio). */
-    private static List<String> letters(String text) {
+    static List<String> letters(String text) {
         if (text == null || text.isEmpty()) {
             return List.of();
         }

@@ -5,6 +5,7 @@
 package hangman.ws;
 
 import java.io.IOException;
+import java.util.Locale;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -16,10 +17,13 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
+import hangman.redis.GuessResult;
+import hangman.redis.LeaveResult;
 import hangman.redis.RoomSnapshot;
 import hangman.redis.RoomStore;
 import hangman.redis.ScriptErrorException;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -41,12 +45,18 @@ public class GameWSHandler extends TextWebSocketHandler {
 
     private final SessionRegistry registry;
     private final RoomStore roomStore;
+    private final GameEvents gameEvents;
     private final JsonMapper json;
 
-    /** Recebe o registro, o acesso às salas e o conversor de JSON do Spring (injeção pelo construtor). */
-    public GameWSHandler(SessionRegistry registry, RoomStore roomStore, JsonMapper json) {
+    /**
+     * Recebe o registro, o acesso às salas, o publicador de eventos e o
+     * conversor de JSON do Spring (injeção pelo construtor).
+     */
+    public GameWSHandler(SessionRegistry registry, RoomStore roomStore, GameEvents gameEvents,
+            JsonMapper json) {
         this.registry = registry;
         this.roomStore = roomStore;
+        this.gameEvents = gameEvents;
         this.json = json;
     }
 
@@ -84,15 +94,88 @@ public class GameWSHandler extends TextWebSocketHandler {
             return;
         }
 
-        switch (message.type()) {
-            case "JOIN_ROOM" -> joinRoom(session, message);
-            case "LEAVE_ROOM", "LETTER_GUESSED" ->
-                send(session, ServerMessage.error(message.requestId(), "NOT_IMPLEMENTED",
-                        "Tipo ainda não implementado: " + message.type()));
-            default ->
-                send(session, ServerMessage.error(message.requestId(), "UNKNOWN_TYPE",
-                        "Tipo desconhecido: " + message.type()));
+        try {
+            switch (message.type()) {
+                case "JOIN_ROOM" -> joinRoom(session, message);
+                case "LETTER_GUESSED" -> letterGuessed(session, message);
+                case "LEAVE_ROOM" -> leaveRoom(session, message);
+                default ->
+                    send(session, ServerMessage.error(message.requestId(), "UNKNOWN_TYPE",
+                            "Tipo desconhecido: " + message.type()));
+            }
+        } catch (ScriptErrorException e) {
+            send(session, ServerMessage.error(message.requestId(), e.code(), errorMessage(e.code())));
+        } catch (RuntimeException e) {
+            // Ex.: Redis fora do ar. Sem este catch, o Spring fecharia a conexão (código 1011).
+            log.error("Erro ao processar {} da sessão {}", message.type(), session.getId(), e);
+            send(session, ServerMessage.error(message.requestId(), "INTERNAL_ERROR", errorMessage("INTERNAL_ERROR")));
         }
+    }
+
+    /**
+     * Processa uma tentativa de letra. O guess.lua aplica a tentativa de forma
+     * atômica e o resultado é publicado a todos os jogadores da sala, em
+     * qualquer instância (inclusive a quem tentou, que recebe pelo Pub/Sub como
+     * os demais).
+     */
+    private void letterGuessed(WebSocketSession session, ClientMessage message) throws IOException {
+        UUID roomId = message.roomId();
+        if (roomId == null) {
+            send(session, ServerMessage.error(message.requestId(), "INVALID_MESSAGE", "Campo roomId ausente."));
+            return;
+        }
+
+        String letter = normalizeLetter(message.payload());
+        if (letter == null) {
+            send(session, ServerMessage.error(message.requestId(), "INVALID_LETTER", errorMessage("INVALID_LETTER")));
+            return;
+        }
+
+        UUID userId = userId(session);
+        GuessResult result = roomStore.guess(roomId, userId, letter);
+        gameEvents.letterGuessed(roomId, userId, result);
+    }
+
+    /**
+     * Tira o jogador da sala. Quem saiu recebe a confirmação diretamente (com o
+     * requestId) e os demais recebem PLAYER_LEFT pelo Pub/Sub. A conexão é
+     * removida do registro antes de publicar, para que quem saiu não receba o
+     * evento repetido.
+     */
+    private void leaveRoom(WebSocketSession session, ClientMessage message) throws IOException {
+        UUID roomId = message.roomId();
+        if (roomId == null) {
+            send(session, ServerMessage.error(message.requestId(), "INVALID_MESSAGE", "Campo roomId ausente."));
+            return;
+        }
+
+        UUID userId = userId(session);
+        LeaveResult result = roomStore.leave(roomId, userId);
+
+        registry.unregister(session);
+        ServerMessage left = gameEvents.playerLeft(roomId, userId, result);
+        send(session, left.withRequestId(message.requestId()));
+
+        log.info("Usuário {} saiu da sala {}", userId, roomId);
+    }
+
+    /**
+     * Valida a letra do payload: exatamente uma letra de A a Z, aceitando
+     * minúscula. Letras acentuadas são recusadas, porque as palavras do jogo
+     * são guardadas sem acento.
+     *
+     * @return a letra em maiúscula, ou null se for inválida
+     */
+    private static String normalizeLetter(JsonNode payload) {
+        if (payload == null || !payload.has("letter") || !payload.get("letter").isString()) {
+            return null;
+        }
+        // Locale.ROOT: em alguns idiomas (ex.: turco) "i" vira outra letra em maiúscula
+        String letter = payload.get("letter").asString().toUpperCase(Locale.ROOT);
+        if (letter.length() != 1 || letter.charAt(0) < 'A' || letter.charAt(0) > 'Z') {
+            return null;
+        }
+        return letter;
     }
 
     /**
@@ -120,6 +203,10 @@ public class GameWSHandler extends TextWebSocketHandler {
             registry.unregister(session);
             send(session, ServerMessage.error(message.requestId(), e.code(), errorMessage(e.code())));
             return;
+        } catch (RuntimeException e) {
+            // Ex.: Redis fora do ar: desfaz o registro e deixa o handleTextMessage responder INTERNAL_ERROR
+            registry.unregister(session);
+            throw e;
         }
 
         if (!snapshot.hasPlayer(userId(session))) {
@@ -149,6 +236,11 @@ public class GameWSHandler extends TextWebSocketHandler {
         return switch (code) {
             case "ROOM_NOT_FOUND" -> "Sala não encontrada.";
             case "NOT_IN_ROOM" -> "Você não está nesta sala.";
+            case "INVALID_LETTER" -> "Envie uma única letra de A a Z, sem acento.";
+            case "GAME_NOT_IN_PROGRESS" -> "Não há partida em andamento nesta sala.";
+            case "PLAYER_ELIMINATED" -> "Você foi eliminado desta partida.";
+            case "LETTER_ALREADY_GUESSED" -> "Essa letra já foi tentada.";
+            case "INTERNAL_ERROR" -> "Erro interno. Tente novamente.";
             default -> "Não foi possível concluir a operação.";
         };
     }
