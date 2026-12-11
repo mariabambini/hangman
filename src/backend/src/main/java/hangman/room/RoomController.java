@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -63,9 +64,11 @@ public class RoomController {
 
     /* Remove o usuário autenticado da sala indicada. */ 
     @PostMapping("/{roomId}/leave")
-    public RoomResponse.Detail leave(
+    public ResponseEntity<RoomResponse.Detail> leave(
             @PathVariable UUID roomId,
             @RequestAttribute(JwtAuthInterceptor.USER_ID_ATTRIBUTE) UUID userId) {
-        return roomService.leave(roomId, userId);
+        RoomResponse.Detail room = roomService.leave(roomId, userId);
+        // null = o último jogador saiu e a sala foi apagada
+        return room == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(room);
     }
 }
