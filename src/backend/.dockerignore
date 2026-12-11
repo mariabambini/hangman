@@ -1,0 +1,11 @@
+# Saída de builds locais: a imagem compila o próprio .jar.
+target/
+
+# Arquivos de editor e do sistema.
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Não precisam estar na imagem.
+HELP.md

@@ -1,0 +1,9 @@
+# Dependências e build locais: a imagem instala e compila as suas.
+node_modules
+dist
+
+# Não fazem parte do build.
+.husky
+.vscode
+*.log
+.DS_Store
