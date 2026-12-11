@@ -15,9 +15,11 @@ import org.springframework.data.redis.listener.PatternTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
+/** Configuração dos executores de Pub/Sub do Redis */
 @Configuration
 public class RedisPubSubConfig {
 
+    /** Cria o executor responsável pelo despache de eventos */
     @Bean
     public ThreadPoolTaskExecutor redisEventDispatchExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -29,6 +31,7 @@ public class RedisPubSubConfig {
         return executor;
     }
 
+    /** Cria o executor responsável pelo gerenciamento das assinaturas de canais no Redis */
     @Bean
     public TaskExecutor redisSubscriptionExecutor() {
         SimpleAsyncTaskExecutor executor = new SimpleAsyncTaskExecutor("redis-pubsub-sub-");
@@ -37,6 +40,7 @@ public class RedisPubSubConfig {
         return executor;
     }
 
+    /** Configura os listeners do Redis para assinar os eventos de todas as salas */
     @Bean
     public RedisMessageListenerContainer redisMessageListenerContainer(
             RedisConnectionFactory connectionFactory,

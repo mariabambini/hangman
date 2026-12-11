@@ -32,25 +32,31 @@ public final class RedisKeys {
     /** Padrão assinado por cada instância para receber os eventos de todas as salas */
     public static final String EVENTS_PATTERN = EVENTS_PREFIX + "*";
 
+    /** Construtor */
     private RedisKeys() {
     }
 
+    /** Retorna a chave do hash de metadados da sala */
     public static String room(UUID roomId) {
         return "room:" + roomId;
     }
 
+    /** Retorna a chave do hash de de jogadores presentes na sala */
     public static String players(UUID roomId) {
         return "room:" + roomId + ":players";
     }
 
+    /** Retorna a chave do hash de estado da partida atual da sala */
     public static String game(UUID roomId) {
         return "room:" + roomId + ":game";
     }
 
+    /** Retorna a chave que associa o usuário à sala em que ele está */
     public static String userRoom(UUID userId) {
         return "user:" + userId + ":room";
     }
 
+    /** Retorna o nome do canal Pub/Sub de eventos da sala */
     public static String events(UUID roomId) {
         return EVENTS_PREFIX + roomId;
     }

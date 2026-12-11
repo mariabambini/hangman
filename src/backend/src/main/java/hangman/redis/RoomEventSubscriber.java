@@ -15,11 +15,13 @@ import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.stereotype.Component;
 
+/** Assinante dos canais Pub/Sub de eventos no Redis */
 @Component
 public class RoomEventSubscriber implements MessageListener {
 
     private static final Logger log = LoggerFactory.getLogger(RoomEventSubscriber.class);
 
+    /** Extrai o identificador da sala do canal recebido e encaminha o payload JSON para processamento */
     @Override
     public void onMessage(Message message, @Nullable byte[] pattern) {
         String channel = new String(message.getChannel(), StandardCharsets.UTF_8);
@@ -42,6 +44,7 @@ public class RoomEventSubscriber implements MessageListener {
         handleEvent(roomId, payloadJson);
     }
 
+    /** Processa o evento JSON recebido e envia-o para a sala informada */
     protected void handleEvent(UUID roomId, String payloadJson) {
         // TODO: look up local WebSocket sessions subscribed to roomId in the session registry and send payloadJson directly to each open session.
         log.debug("Received room event: roomId={} payload={}", roomId, payloadJson);

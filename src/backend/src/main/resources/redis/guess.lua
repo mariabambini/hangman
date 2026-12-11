@@ -11,6 +11,7 @@
 -- ARGV[5]=TTL (s)
 -- ARGV[6]=agora
 
+-- Codifica uma resposta de erro padronizada em JSON 
 local function err(code) return cjson.encode({error = code}) end
 
 if redis.call('EXISTS', KEYS[1]) == 0 then return err('ROOM_NOT_FOUND') end

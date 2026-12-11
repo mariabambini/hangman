@@ -33,6 +33,7 @@ public class RedisScripts {
     /** Lê sala, jogadores e partida, sem revelar a palavra da partida */
     public final RedisScript<String> snapshot = load("snapshot");
 
+    /** Carrega um script em Lua */
     private static RedisScript<String> load(String name) {
         DefaultRedisScript<String> script = new DefaultRedisScript<>();
         script.setLocation(new ClassPathResource("redis/" + name + ".lua"));

@@ -29,6 +29,7 @@ import org.testcontainers.utility.DockerImageName;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+/** Testes de integração com Testcontainers para os scripts em Lua do Redis */
 @Testcontainers
 class RedisScriptsTest {
 
@@ -47,6 +48,7 @@ class RedisScriptsTest {
     private static RedisScripts scripts;
     private static JsonMapper json;
 
+    /** Inicializa a conexão, o template do Redis, os scripts me Lua e o serializador */
     @BeforeAll
     static void setUpAll() {
         RedisStandaloneConfiguration config = new RedisStandaloneConfiguration(
@@ -61,6 +63,7 @@ class RedisScriptsTest {
         json = JsonMapper.builder().build();
     }
 
+    /** Encerra as conexões com o Redis após todos os testes */
     @AfterAll
     static void tearDownAll() {
         if (connectionFactory != null) {
@@ -68,6 +71,7 @@ class RedisScriptsTest {
         }
     }
 
+    /** Limpa o Redis antes de cada teste */
     @BeforeEach
     void flushRedis() {
         redis.execute((RedisCallback<Void>) conn -> {
@@ -76,6 +80,7 @@ class RedisScriptsTest {
         });
     }
 
+    /** Garante que as tentativas concorrentes da mesma letra aceitem apenas um e rejeitem os demais */
     @Test
     void concurrentSameLetterGuessesSucceedOnlyOnce() throws Exception {
         UUID roomId = UUID.randomUUID();
@@ -109,6 +114,7 @@ class RedisScriptsTest {
                 assertThat(e.get("error").asString()).isEqualTo("LETTER_ALREADY_GUESSED"));
     }
 
+    /** Garante que as tentativas concorrentes que completam a palavra encerrem a partida uma única vez */
     @Test
     void concurrentDistinctGuessesFinishMatchExactlyOnce() throws Exception {
         UUID roomId = UUID.randomUUID();
@@ -145,6 +151,7 @@ class RedisScriptsTest {
         assertThat(snap.get("word").asString()).isEqualTo("CAT");
     }
 
+    /** Verifica limite de jogadores quando ocorrem entradas concorrentes numa mesma sala e ao reentrar na sala */
     @Test
     void concurrentJoinsRespectMaxPlayersAndAllowIdempotentRejoin() throws Exception {
         UUID roomId = UUID.randomUUID();
@@ -181,6 +188,7 @@ class RedisScriptsTest {
         assertThat(rejoin.get("seq").asLong()).isEqualTo(seqBefore);
     }
 
+    /** Verifica a transferência de criador, preservação da pontuação e encerramento ao sair no meio da partida */
     @Test
     void creatorLeavingMidMatchTransfersCreatorPreservesScoreAndEndsWhenNoActivePlayersLeft() {
         UUID roomId = UUID.randomUUID();
@@ -218,6 +226,7 @@ class RedisScriptsTest {
         assertThat(redis.hasKey(RedisKeys.userRoom(creator))).isFalse();
     }
 
+    /** Verifica a remocão de uma sala quando o último jogador sai */
     @Test
     void lastPlayerLeavingDeletesAllRoomKeysAndIndexEntry() {
         UUID roomId = UUID.randomUUID();
@@ -245,6 +254,7 @@ class RedisScriptsTest {
         assertThat(redis.opsForZSet().score(RedisKeys.ROOMS_INDEX, roomId.toString())).isNull();
     }
 
+    /** Garante que salas terminadas não bloqueiem a criação/entrada em novas salas*/
     @Test
     void staleUserRoomKeyDoesNotBlockCreateOrJoinButActiveMembershipDoes() {
         UUID staleCreator = UUID.randomUUID();
@@ -274,6 +284,7 @@ class RedisScriptsTest {
                 .isEqualTo("ALREADY_IN_ROOM");
     }
 
+    /** Verifica que o snapshot oculta a palavra durante uma partida */
     @Test
     void snapshotMasksWordDuringPlayingAndRevealsWhenFinished() {
         UUID roomId = UUID.randomUUID();
@@ -301,8 +312,7 @@ class RedisScriptsTest {
         assertThat(finishedSnap.get("wordState").asString()).isEqualTo("GO");
     }
 
-    // --- Script helpers (all ARGV values passed as String) ---
-
+    /** Executa o script create_room e devolve a resposta */
     private JsonNode createRoom(UUID roomId, UUID userId, String username, int maxPlayers) {
         Instant now = Instant.now();
         String raw = redis.execute(
@@ -315,6 +325,7 @@ class RedisScriptsTest {
         return json.readTree(raw);
     }
 
+    /** Executa o script join e devolve a resposta */
     private JsonNode joinRoom(UUID roomId, UUID userId, String username) {
         String raw = redis.execute(
                 scripts.join,
@@ -324,6 +335,7 @@ class RedisScriptsTest {
         return json.readTree(raw);
     }
 
+    /** Executa o script start e devolve a resposta */
     private JsonNode startGame(UUID roomId, UUID userId, String word, int lives) {
         String raw = redis.execute(
                 scripts.start,
@@ -333,6 +345,7 @@ class RedisScriptsTest {
         return json.readTree(raw);
     }
 
+    /** Executa o script guess e devolve a resposta */
     private JsonNode guess(UUID roomId, UUID userId, String letter) {
         String raw = redis.execute(
                 scripts.guess,
@@ -343,6 +356,7 @@ class RedisScriptsTest {
         return json.readTree(raw);
     }
 
+    /** Executa o script leave e devolve a resposta */
     private JsonNode leaveRoom(UUID roomId, UUID userId) {
         String raw = redis.execute(
                 scripts.leave,
@@ -353,6 +367,7 @@ class RedisScriptsTest {
         return json.readTree(raw);
     }
 
+    /** Executa o script snapshot e devolve a resposta */
     private JsonNode snapshot(UUID roomId) {
         String raw = redis.execute(
                 scripts.snapshot,
@@ -360,6 +375,7 @@ class RedisScriptsTest {
         return json.readTree(raw);
     }
 
+    /** Dispara todas as tarefas simultaneamente e valida os resultados */
     private static List<JsonNode> runConcurrently(List<Callable<JsonNode>> tasks) throws Exception {
         CountDownLatch ready = new CountDownLatch(tasks.size());
         CountDownLatch start = new CountDownLatch(1);
@@ -384,6 +400,7 @@ class RedisScriptsTest {
         }
     }
 
+    /** Helper para converter o array retornado por HGETALL em um map */
     private static Map<String, String> hgetallToMap(JsonNode arrayNode) {
         Map<String, String> map = new HashMap<>();
         for (int i = 0; i + 1 < arrayNode.size(); i += 2) {
