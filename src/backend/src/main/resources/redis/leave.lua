@@ -27,6 +27,10 @@ end
 redis.call('HDEL', KEYS[2], ARGV[1])
 redis.call('DEL', KEYS[3])
 
+if redis.call('HGET', KEYS[1], 'status') == 'FULL' then
+    redis.call('HSET', KEYS[1], 'status', 'WAITING')
+end
+
 -- Se a sala estiver vazia, apaga tudo (inclusive uma partida em andamento)
 if redis.call('HLEN', KEYS[2]) == 0 then
     redis.call('DEL', KEYS[1], KEYS[2], KEYS[5])

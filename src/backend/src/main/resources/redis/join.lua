@@ -39,6 +39,12 @@ end
 redis.call('HSET', KEYS[2], ARGV[1], ARGV[2])
 redis.call('SET', KEYS[3], ARGV[3])
 
+if redis.call('HLEN', KEYS[2]) >= tonumber(redis.call('HGET', KEYS[1], 'maxPlayers')) then
+    redis.call('HSET', KEYS[1], 'status', 'FULL')
+else
+    redis.call('HSET', KEYS[1], 'status', 'WAITING')
+end
+
 local seq = redis.call('HINCRBY', KEYS[1], 'seq', 1)
 
 redis.call('EXPIRE', KEYS[1], ARGV[4])
