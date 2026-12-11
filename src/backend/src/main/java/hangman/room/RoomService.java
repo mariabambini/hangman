@@ -1,6 +1,6 @@
 /*
  * Implementa criação e gerenciamento distribuído de salas usando Redis.
- * Criado em: 11/12/2026
+ * Data última atualização: 11/12/2026
  */
 
 package hangman.room;
@@ -49,7 +49,7 @@ public class RoomService {
     }
 
     /** Cria uma sala no Redis e coloca o usuário autenticado como criador. */
-    public RoomResponse create(CreateRoomRequest request, UUID userId) {
+    public RoomResponse.Detail create(CreateRoomRequest request, UUID userId) {
         User user = findUser(userId);
         UUID roomId = UUID.randomUUID();
         Instant now = Instant.now();
@@ -66,10 +66,10 @@ public class RoomService {
     }
 
     /** Lista as salas disponíveis no índice Redis. */
-    public List<RoomSummaryResponse> listAvailable() {
+    public List<RoomResponse.Summary> listAvailable() {
         Set<String> roomIds = redis.opsForZSet().reverseRange(RedisKeys.ROOMS_INDEX, 0, -1);
         if (roomIds == null || roomIds.isEmpty()) return List.of();
-        List<RoomSummaryResponse> rooms = new ArrayList<>();
+        List<RoomResponse.Summary> rooms = new ArrayList<>();
         for (String value : roomIds) {
             UUID roomId = UUID.fromString(value);
             if (!redis.hasKey(RedisKeys.room(roomId))) {
@@ -85,23 +85,26 @@ public class RoomService {
     }
 
     /** Consulta os metadados e participantes de uma sala pelo Redis. */
-    public RoomResponse getById(UUID roomId) {
+    public RoomResponse.Detail getById(UUID roomId) {
         String raw = redis.execute(scripts.snapshot,
                 List.of(RedisKeys.room(roomId), RedisKeys.players(roomId), RedisKeys.game(roomId)));
         JsonNode snapshot = readResult(raw);
+        if (snapshot.has("error") && "ROOM_NOT_FOUND".equals(snapshot.path("error").asString())) {
+            throw new RoomExceptions.RoomNotFound();
+        }
         Map<String, String> room = hgetall(snapshot.path("room"));
         Map<String, String> players = hgetall(snapshot.path("players"));
-        List<RoomResponse.ParticipantResponse> participants = players.entrySet().stream()
-                .map(entry -> new RoomResponse.ParticipantResponse(
+        List<RoomResponse.Detail.ParticipantResponse> participants = players.entrySet().stream()
+                .map(entry -> new RoomResponse.Detail.ParticipantResponse(
                         UUID.fromString(entry.getKey()), entry.getValue()))
                 .toList();
-        return new RoomResponse(roomId, room.get("name"), UUID.fromString(room.get("creatorId")),
+        return new RoomResponse.Detail(roomId, room.get("name"), UUID.fromString(room.get("creatorId")),
                 parseStatus(room.get("status")), Integer.parseInt(room.get("maxPlayers")),
                 participants.size(), Instant.parse(room.get("createdAt")), participants);
     }
 
     /** Adiciona um usuário à sala usando um script Lua concorrente seguro. */
-    public RoomResponse join(UUID roomId, UUID userId) {
+    public RoomResponse.Detail join(UUID roomId, UUID userId) {
         User user = findUser(userId);
         String raw = redis.execute(scripts.join,
                 List.of(RedisKeys.room(roomId), RedisKeys.players(roomId),
@@ -117,7 +120,7 @@ public class RoomService {
     }
 
     /** Remove um usuário da sala usando um script Lua concorrente seguro. */
-    public RoomResponse leave(UUID roomId, UUID userId) {
+    public RoomResponse.Detail leave(UUID roomId, UUID userId) {
         findUser(userId);
         String raw = redis.execute(scripts.leave,
                 List.of(RedisKeys.room(roomId), RedisKeys.players(roomId),
@@ -138,12 +141,12 @@ public class RoomService {
     }
 
     /** Converte os dados Redis em uma resposta resumida. */
-    private RoomSummaryResponse toSummary(UUID roomId, Map<Object, Object> room) {
+    private RoomResponse.Summary toSummary(UUID roomId, Map<Object, Object> room) {
         int maxPlayers = Integer.parseInt(stringValue(room, "maxPlayers"));
         int participantCount = redis.opsForHash().size(RedisKeys.players(roomId)).intValue();
         UUID creatorId = UUID.fromString(stringValue(room, "creatorId"));
         Instant createdAt = Instant.parse(stringValue(room, "createdAt"));
-        return new RoomSummaryResponse(roomId, stringValue(room, "name"), creatorId,
+        return new RoomResponse.Summary(roomId, stringValue(room, "name"), creatorId,
                 parseStatus(stringValue(room, "status")), maxPlayers, participantCount, createdAt);
     }
 

@@ -1,6 +1,6 @@
 /*
  * Disponibiliza os endpoints HTTP de criação e gerenciamento de salas.
- * Data última atualização: 09/12/2026
+ * Data última atualização: 11/12/2026
  */
 
 package hangman.room;
@@ -35,7 +35,7 @@ public class RoomController {
     /* Cria uma nova sala a partir do usuário autenticado. */ 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public RoomResponse create(
+    public RoomResponse.Detail create(
             @Valid @RequestBody CreateRoomRequest request,
             @RequestAttribute(JwtAuthInterceptor.USER_ID_ATTRIBUTE) UUID userId) {
         return roomService.create(request, userId);
@@ -43,19 +43,19 @@ public class RoomController {
 
     /* Lista todas as salas disponíveis atualmente. */ 
     @GetMapping
-    public List<RoomSummaryResponse> listAvailable() {
+    public List<RoomResponse.Summary> listAvailable() {
         return roomService.listAvailable();
     }
 
     /* Consulta uma sala e seus participantes pelo UUID. */ 
     @GetMapping("/{roomId}")
-    public RoomResponse getById(@PathVariable UUID roomId) {
+    public RoomResponse.Detail getById(@PathVariable UUID roomId) {
         return roomService.getById(roomId);
     }
 
     /* Adiciona o usuário autenticado à sala indicada. */ 
     @PostMapping("/{roomId}/join")
-    public RoomResponse join(
+    public RoomResponse.Detail join(
             @PathVariable UUID roomId,
             @RequestAttribute(JwtAuthInterceptor.USER_ID_ATTRIBUTE) UUID userId) {
         return roomService.join(roomId, userId);
@@ -63,7 +63,7 @@ public class RoomController {
 
     /* Remove o usuário autenticado da sala indicada. */ 
     @PostMapping("/{roomId}/leave")
-    public RoomResponse leave(
+    public RoomResponse.Detail leave(
             @PathVariable UUID roomId,
             @RequestAttribute(JwtAuthInterceptor.USER_ID_ATTRIBUTE) UUID userId) {
         return roomService.leave(roomId, userId);
