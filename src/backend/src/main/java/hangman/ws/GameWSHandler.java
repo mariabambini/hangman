@@ -16,6 +16,9 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
+import hangman.redis.RoomSnapshot;
+import hangman.redis.RoomStore;
+import hangman.redis.ScriptErrorException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -37,11 +40,13 @@ public class GameWSHandler extends TextWebSocketHandler {
     private static final Logger log = LoggerFactory.getLogger(GameWSHandler.class);
 
     private final SessionRegistry registry;
+    private final RoomStore roomStore;
     private final JsonMapper json;
 
-    /** Recebe o registro e o conversor de JSON do Spring (injeção pelo construtor). */
-    public GameWSHandler(SessionRegistry registry, JsonMapper json) {
+    /** Recebe o registro, o acesso às salas e o conversor de JSON do Spring (injeção pelo construtor). */
+    public GameWSHandler(SessionRegistry registry, RoomStore roomStore, JsonMapper json) {
         this.registry = registry;
+        this.roomStore = roomStore;
         this.json = json;
     }
 
@@ -56,9 +61,7 @@ public class GameWSHandler extends TextWebSocketHandler {
                 session, SEND_TIME_LIMIT_MS, BUFFER_SIZE_LIMIT);
         session.getAttributes().put(SAFE_SESSION, safe);
 
-        UUID userId = (UUID) session.getAttributes().get(JwtHandshakeInterceptor.USER_ID);
-        log.info("Usuário {} conectou (sessão {})", userId, session.getId());
-        safe(session).sendMessage(new TextMessage("Jogador conectado: " + userId));
+        log.info("Usuário {} conectou (sessão {})", userId(session), session.getId());
     }
 
     /**
@@ -82,7 +85,8 @@ public class GameWSHandler extends TextWebSocketHandler {
         }
 
         switch (message.type()) {
-            case "JOIN_ROOM", "LEAVE_ROOM", "LETTER_GUESSED" ->
+            case "JOIN_ROOM" -> joinRoom(session, message);
+            case "LEAVE_ROOM", "LETTER_GUESSED" ->
                 send(session, ServerMessage.error(message.requestId(), "NOT_IMPLEMENTED",
                         "Tipo ainda não implementado: " + message.type()));
             default ->
@@ -91,12 +95,62 @@ public class GameWSHandler extends TextWebSocketHandler {
         }
     }
 
+    /**
+     * Associa esta conexão à sala e responde ROOM_STATE. O jogador já precisa
+     * estar na sala no Redis (entrou pelo REST); aqui ele só passa a receber os
+     * eventos dela por esta conexão.
+     *
+     * A conexão é registrada ANTES de ler o snapshot: assim nenhum evento
+     * publicado entre a leitura e o registro se perde. No pior caso o cliente
+     * recebe um evento já incluído no snapshot, e o descarta pelo seq.
+     */
+    private void joinRoom(WebSocketSession session, ClientMessage message) throws IOException {
+        UUID roomId = message.roomId();
+        if (roomId == null) {
+            send(session, ServerMessage.error(message.requestId(), "INVALID_MESSAGE", "Campo roomId ausente."));
+            return;
+        }
+
+        registry.register(roomId, safe(session));
+
+        RoomSnapshot snapshot;
+        try {
+            snapshot = roomStore.snapshot(roomId);
+        } catch (ScriptErrorException e) {
+            registry.unregister(session);
+            send(session, ServerMessage.error(message.requestId(), e.code(), errorMessage(e.code())));
+            return;
+        }
+
+        if (!snapshot.hasPlayer(userId(session))) {
+            registry.unregister(session);
+            send(session, ServerMessage.error(message.requestId(), "NOT_IN_ROOM", errorMessage("NOT_IN_ROOM")));
+            return;
+        }
+
+        send(session, new ServerMessage("ROOM_STATE", roomId, null, RoomStatePayload.from(snapshot)));
+        log.info("Usuário {} associou a sessão {} à sala {}", userId(session), session.getId(), roomId);
+    }
+
     /** Chamado quando a conexão termina. */
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         registry.unregister(session);
-        UUID userId = (UUID) session.getAttributes().get(JwtHandshakeInterceptor.USER_ID);
-        log.info("Usuário {} desconectou (sessão {}): {}", userId, session.getId(), status);
+        log.info("Usuário {} desconectou (sessão {}): {}", userId(session), session.getId(), status);
+    }
+
+    /** Id do usuário autenticado, guardado na sessão pelo JwtHandshakeInterceptor. */
+    private static UUID userId(WebSocketSession session) {
+        return (UUID) session.getAttributes().get(JwtHandshakeInterceptor.USER_ID);
+    }
+
+    /** Texto para o jogador a partir do código de erro. */
+    private static String errorMessage(String code) {
+        return switch (code) {
+            case "ROOM_NOT_FOUND" -> "Sala não encontrada.";
+            case "NOT_IN_ROOM" -> "Você não está nesta sala.";
+            default -> "Não foi possível concluir a operação.";
+        };
     }
 
     /**
