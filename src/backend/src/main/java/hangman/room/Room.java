@@ -11,6 +11,5 @@ public final class Room {
     public static final int MIN_MAX_PLAYERS = 2;
 
     /** Impede instanciamento desta classe utilitária. */
-    private Room() {
-    }
+    private Room() {}
 }
