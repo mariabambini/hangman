@@ -18,11 +18,18 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
+import hangman.auth.AuthExceptions;
+import hangman.redis.LeaveResult;
 import hangman.redis.RedisKeys;
 import hangman.redis.RedisScripts;
 import hangman.redis.RoomEventPublisher;
+import hangman.redis.RoomStore;
+import hangman.redis.ScriptErrorException;
 import hangman.user.User;
 import hangman.user.UserRepository;
+import hangman.ws.GameEvents;
+import hangman.ws.PlayerJoinedPayload;
+import hangman.ws.ServerMessage;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -34,17 +41,22 @@ public class RoomService {
     private final JsonMapper json;
     private final UserRepository userRepository;
     private final RoomEventPublisher eventPublisher;
+    private final RoomStore roomStore;
+    private final GameEvents gameEvents;
     private final Duration roomTtl;
 
     /** Recebe as dependências de Redis, usuários e publicação de eventos. */
     public RoomService(StringRedisTemplate redis, RedisScripts scripts, JsonMapper json,
             UserRepository userRepository, RoomEventPublisher eventPublisher,
+            RoomStore roomStore, GameEvents gameEvents,
             @Value("${hangman.redis.room-ttl:30m}") Duration roomTtl) {
         this.redis = redis;
         this.scripts = scripts;
         this.json = json;
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
+        this.roomStore = roomStore;
+        this.gameEvents = gameEvents;
         this.roomTtl = roomTtl;
     }
 
@@ -61,7 +73,6 @@ public class RoomService {
                 String.valueOf(now.toEpochMilli()), String.valueOf(roomTtl.toSeconds()));
         JsonNode result = readResult(raw);
         handleCreateError(result);
-        publishEvent(roomId, "ROOM_CREATED", userId);
         return getById(roomId);
     }
 
@@ -77,6 +88,10 @@ public class RoomService {
                 continue;
             }
             Map<Object, Object> room = redis.opsForHash().entries(RedisKeys.room(roomId));
+            if (room.isEmpty()) {
+                redis.opsForZSet().remove(RedisKeys.ROOMS_INDEX, value);
+                continue;
+            }
             if (parseStatus(stringValue(room, "status")) == RoomStatus.WAITING) {
                 rooms.add(toSummary(roomId, room));
             }
@@ -114,7 +129,12 @@ public class RoomService {
         JsonNode result = readResult(raw);
         handleJoinError(result);
         if (result.path("joined").asBoolean(false)) {
-            publishEvent(roomId, "PLAYER_JOINED", userId);
+            long seq = result.path("seq").asLong();
+            PlayerJoinedPayload.Player player =
+                    new PlayerJoinedPayload.Player(userId, user.getUsername(), true);
+            eventPublisher.publish(roomId, new ServerMessage(
+                    "PLAYER_JOINED", roomId, null,
+                    new PlayerJoinedPayload(player, seq)));
         }
         return getById(roomId);
     }
@@ -122,22 +142,26 @@ public class RoomService {
     /** Remove um usuário da sala usando um script Lua concorrente seguro. */
     public RoomResponse.Detail leave(UUID roomId, UUID userId) {
         findUser(userId);
-        String raw = redis.execute(scripts.leave,
-                List.of(RedisKeys.room(roomId), RedisKeys.players(roomId),
-                        RedisKeys.userRoom(userId), RedisKeys.ROOMS_INDEX, RedisKeys.game(roomId)),
-                userId.toString(), roomId.toString(), String.valueOf(roomTtl.toSeconds()),
-                Instant.now().toString());
-        JsonNode result = readResult(raw);
-        handleLeaveError(result);
-        publishEvent(roomId, "PLAYER_LEFT", userId);
-        if (result.path("roomEmpty").asBoolean(false)) throw new RoomExceptions.RoomNotFound();
-        return getById(roomId);
+        try {
+            LeaveResult result = roomStore.leave(roomId, userId);
+            gameEvents.playerLeft(roomId, userId, result);
+            if (result.roomEmpty()) {
+                return null;
+            }
+            return getById(roomId);
+        } catch (ScriptErrorException exception) {
+            switch (exception.code()) {
+                case "ROOM_NOT_FOUND" -> throw new RoomExceptions.RoomNotFound();
+                case "NOT_IN_ROOM" -> throw new RoomExceptions.RoomParticipant("Usuário não participa da sala");
+                default -> throw new RoomExceptions.RoomParticipant("Não foi possível sair da sala");
+            }
+        }
     }
 
     /** Busca o usuário autenticado pelo banco PostgreSQL. */
     private User findUser(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Usuário autenticado não existe"));
+                .orElseThrow(AuthExceptions.InvalidToken::new);
     }
 
     /** Converte os dados Redis em uma resposta resumida. */
@@ -148,12 +172,6 @@ public class RoomService {
         Instant createdAt = Instant.parse(stringValue(room, "createdAt"));
         return new RoomResponse.Summary(roomId, stringValue(room, "name"), creatorId,
                 parseStatus(stringValue(room, "status")), maxPlayers, participantCount, createdAt);
-    }
-
-    /** Publica uma alteração de sala para todas as instâncias do backend. */
-    private void publishEvent(UUID roomId, String type, UUID userId) {
-        eventPublisher.publish(roomId, Map.of("type", type,
-                "roomId", roomId.toString(), "userId", userId.toString()));
     }
 
     /** Converte o array HGETALL devolvido pelo Lua em mapa. */
@@ -195,17 +213,8 @@ public class RoomService {
             case "ROOM_FULL" -> throw new RoomExceptions.RoomCapacity();
             case "GAME_IN_PROGRESS" -> throw new RoomExceptions.RoomParticipant("A partida já iniciou");
             case "ALREADY_IN_ROOM" -> throw new RoomExceptions.RoomParticipant("Usuário já participa de outra sala");
+            case "ROOM_FINISHED" -> throw new RoomExceptions.RoomParticipant("A partida da sala já terminou");
             default -> throw new RoomExceptions.RoomParticipant("Não foi possível entrar na sala");
-        }
-    }
-
-    /** Traduz os erros da saída da sala. */
-    private void handleLeaveError(JsonNode result) {
-        if (!result.has("error")) return;
-        switch (result.path("error").asString()) {
-            case "ROOM_NOT_FOUND" -> throw new RoomExceptions.RoomNotFound();
-            case "NOT_IN_ROOM" -> throw new RoomExceptions.RoomParticipant("Usuário não participa da sala");
-            default -> throw new RoomExceptions.RoomParticipant("Não foi possível sair da sala");
         }
     }
 }
