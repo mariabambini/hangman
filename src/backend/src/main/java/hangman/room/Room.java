@@ -1,6 +1,6 @@
 /*
  * Constantes e metadados não persistidos da funcionalidade de salas.
- * Criado em: 11/12/2026
+ * Data última atualização: 11/12/2026
  */
 
 package hangman.room;
