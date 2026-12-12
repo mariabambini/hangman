@@ -41,7 +41,8 @@ function PlayersPanel({ players, userId }) {
             justifyContent: 'space-between',
             gap: 1,
             flexWrap: 'wrap',
-            borderColor: player.id === userId ? 'primary.main' : 'divider',
+            bgcolor: '#fffaf7',
+            borderColor: player.id === userId ? 'primary.main' : 'rgba(168,50,28,0.2)',
           }}
         >
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>

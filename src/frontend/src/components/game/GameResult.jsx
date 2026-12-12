@@ -23,7 +23,7 @@ function GameResult({ result, roomId, userId }) {
   }
 
   return (
-    <Paper sx={{ p: 3 }}>
+    <Paper sx={{ p: 3, borderLeft: '5px solid', borderColor: 'secondary.main' }}>
       <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center' }}>
         <Typography variant="h5" component="h2">
           {headline}
