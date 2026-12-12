@@ -1,6 +1,6 @@
 /*
  * Funções que chamam as rotas de salas do backend.
- * Data última atualização: 11/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 async function request(path, token, options = {}) {
@@ -41,4 +41,14 @@ export function createRoom(token, name, maxPlayers) {
 /** Adiciona o usuário autenticado à sala. */
 export function joinRoom(token, roomId) {
   return request(`/api/rooms/${roomId}/join`, token, { method: 'POST' })
+}
+
+/** Remove o usuário autenticado da sala. */
+export function leaveRoom(token, roomId) {
+  return request(`/api/rooms/${roomId}/leave`, token, { method: 'POST' })
+}
+
+/** Inicia uma partida na sala, se o usuário for o criador e houver participantes suficientes. */
+export function startMatch(token, roomId) {
+  return request(`/api/rooms/${roomId}/start`, token, { method: 'POST' })
 }
