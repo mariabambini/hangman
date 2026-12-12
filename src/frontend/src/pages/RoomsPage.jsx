@@ -250,7 +250,8 @@ function RoomsPage() {
                 <Stack
                   direction={{ xs: 'column', sm: 'row' }}
                   justifyContent="space-between"
-                  gap={1}
+                  alignItems="flex-start"
+                  gap={{ xs: 1, sm: 3 }}
                 >
                   <Box>
                     <Typography variant="h6">{openedRoom.name}</Typography>
@@ -262,6 +263,7 @@ function RoomsPage() {
                     label={STATUS_LABELS[openedRoom.status] ?? openedRoom.status}
                     color={STATUS_COLORS[openedRoom.status] ?? 'default'}
                     size="small"
+                    sx={{ mt: { sm: 3.75 }, ml: { sm: 1.5 } }}
                   />
                 </Stack>
                 <Typography variant="subtitle2">
@@ -418,7 +420,7 @@ function RoomCard({ room, userId, joining, onJoin }) {
             label={STATUS_LABELS[room.status] ?? room.status}
             color={STATUS_COLORS[room.status] ?? 'default'}
             size="small"
-            sx={{ alignSelf: { xs: 'flex-start', sm: 'center' } }}
+            sx={{ alignSelf: 'flex-start', mt: { sm: 3.5 }, ml: { sm: 1.5 } }}
           />
         </Stack>
 
