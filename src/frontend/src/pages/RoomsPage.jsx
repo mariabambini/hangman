@@ -1,7 +1,8 @@
 /*
  * Interface para listar, criar e entrar em salas.
- * Data última atualização: 11/12/2026
+ * Data última atualização: 12/12/2026
  */
+
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import Alert from '@mui/material/Alert'
@@ -161,42 +162,74 @@ function RoomsPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 6 }}>
-      <Box sx={{ background: gradientBackground, color: 'common.white', py: { xs: 3, sm: 4 } }}>
-        <Container maxWidth="lg">
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={2}
-            alignItems={{ xs: 'stretch', sm: 'center' }}
-            justifyContent="space-between"
+      <Box sx={{ background: gradientBackground, color: 'common.white', py: { xs: 1.5, sm: 2 } }}>
+        <Box
+          sx={{
+            position: 'relative',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            rowGap: 1,
+            px: { xs: 1.5, md: 2 },
+            minHeight: 64,
+          }}
+        >
+          <Box sx={{ zoom: 0.8 }}>
+            <Logo />
+          </Box>
+
+          <Typography
+            variant="h5"
+            component="h1"
+            sx={{
+              color: 'common.white',
+              textAlign: 'center',
+              order: { xs: 3, md: 0 },
+              width: { xs: '100%', md: 'auto' },
+              position: { md: 'absolute' },
+              left: { md: '50%' },
+              top: { md: '50%' },
+              transform: { md: 'translate(-50%, -50%)' },
+            }}
           >
-            <Stack direction="row" spacing={2} alignItems="center">
-              <Logo />
-              <Box>
-                <Typography variant="h5" component="h1" sx={{ color: 'common.white' }}>
-                  Salas de jogo
-                </Typography>
-                <Typography sx={{ color: 'rgba(255,255,255,0.8)' }}>
-                  Olá, {user?.username ?? 'jogador'}!
-                </Typography>
-              </Box>
-            </Stack>
+            Salas de jogo
+          </Typography>
+
+          <Stack direction="row" spacing={2.5} alignItems="center">
+            <Typography
+              variant="button"
+              sx={{
+                fontSize: 'medium',
+                display: 'flex',
+                alignItems: 'center',
+                minHeight: 40,
+                color: 'rgba(255,255,255,0.9)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Olá, {user?.username ?? 'jogador'}!
+            </Typography>
             <Button
-              variant="outlined"
+              variant="contained"
               onClick={handleLogout}
               sx={{
-                color: 'common.white',
-                borderColor: 'rgba(255,255,255,0.7)',
-                alignSelf: { xs: 'flex-start', sm: 'auto' },
-                '&:hover': { borderColor: 'common.white', bgcolor: 'rgba(255,255,255,0.1)' },
+                color: 'primary.dark',
+                bgcolor: 'rgba(255,255,255,0.92)',
+                borderRadius: 1,
+                px: 2.5,
+                minHeight: 40,
+                alignSelf: 'center',
+                '&:hover': { bgcolor: 'common.white' },
               }}
             >
               Sair
             </Button>
           </Stack>
-        </Container>
+        </Box>
       </Box>
 
-      <Container maxWidth="lg" sx={{ mt: { xs: 3, sm: 4 } }}>
+      <Container maxWidth="xl" sx={{ mt: { xs: 3, sm: 4 } }}>
         <Stack spacing={2.5}>
           {notice && (
             <Alert severity="success" onClose={() => setNotice('')}>
@@ -242,8 +275,8 @@ function RoomsPage() {
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: 'minmax(260px, 0.8fr) minmax(0, 1.5fr)' },
-              gap: 3,
+              gridTemplateColumns: { xs: '1fr', md: 'minmax(320px, 0.9fr) minmax(0, 1.6fr)' },
+              gap: { xs: 2, md: 3 },
               alignItems: 'start',
             }}
           >
@@ -289,27 +322,26 @@ function RoomsPage() {
               </Stack>
             </Paper>
 
-            <Paper component="section" sx={{ p: { xs: 2.5, sm: 3 } }}>
+            <Paper component="section" sx={{ p: { xs: 2.5, sm: 3 }, position: 'relative' }}>
+              <Button
+                aria-label="Atualizar salas"
+                title="Atualizar salas"
+                onClick={() => loadRooms()}
+                disabled={loadingRooms}
+                sx={{ position: 'absolute', top: 12, right: 12, minWidth: 44, px: 1 }}
+              >
+                {loadingRooms ? <CircularProgress size={20} /> : <Refresh />}
+              </Button>
+
               <Stack spacing={2.5}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
-                  <Box>
-                    <Typography variant="h6" component="h2">
-                      Salas disponíveis
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Escolha uma sala para ver os participantes e entrar.
-                    </Typography>
-                  </Box>
-                  <Button
-                    aria-label="Atualizar salas"
-                    title="Atualizar salas"
-                    onClick={() => loadRooms()}
-                    disabled={loadingRooms}
-                    sx={{ minWidth: 44, px: 1 }}
-                  >
-                    {loadingRooms ? <CircularProgress size={20} /> : <Refresh />}
-                  </Button>
-                </Stack>
+                <Box sx={{ pr: 6 }}>
+                  <Typography variant="h6" component="h2">
+                    Salas disponíveis
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Escolha uma sala para ver os participantes e entrar.
+                  </Typography>
+                </Box>
 
                 {loadingError && (
                   <Alert
@@ -330,8 +362,15 @@ function RoomsPage() {
                     <Typography color="text.secondary">Carregando salas…</Typography>
                   </Stack>
                 ) : !loadingError && rooms.length === 0 ? (
-                  <Stack alignItems="center" spacing={1.5} sx={{ py: 5, textAlign: 'center' }}>
-                    <MeetingRoomOutlined color="action" sx={{ fontSize: 42 }} />
+                  <Stack
+                    alignItems="center"
+                    justifyContent="center"
+                    spacing={2}
+                    sx={{ py: { xs: 6, md: 8 }, minHeight: 420, textAlign: 'center' }}
+                  >
+                    <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+                      <MeetingRoomOutlined color="action" sx={{ fontSize: 160 }} />
+                    </Box>
                     <Typography variant="subtitle1">Nenhuma sala disponível agora</Typography>
                     <Typography variant="body2" color="text.secondary">
                       Crie uma sala ou atualize a lista daqui a pouco.
