@@ -64,11 +64,11 @@ public class RoomController {
 
     /* Remove o usuário autenticado da sala indicada. */ 
     @PostMapping("/{roomId}/leave")
-    public ResponseEntity<RoomResponse.Detail> leave(
+    public ResponseEntity<RoomResponse.Leave> leave(
             @PathVariable UUID roomId,
             @RequestAttribute(JwtAuthInterceptor.USER_ID_ATTRIBUTE) UUID userId) {
         RoomResponse.Detail room = roomService.leave(roomId, userId);
-        // null = o último jogador saiu e a sala foi apagada
-        return room == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(room);
+        // null = o último jogador saiu e a sala foi apagada.
+        return ResponseEntity.ok(new RoomResponse.Leave(room == null, room));
     }
 }

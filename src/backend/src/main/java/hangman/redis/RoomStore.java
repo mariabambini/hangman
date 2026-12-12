@@ -1,6 +1,6 @@
 /**
  * Acesso ao estado das salas no Redis através dos scripts Lua.
- * Data última atualização: 11/12/2026
+ * Data última atualização: 12/12/2026
  */
 package hangman.redis;
 
@@ -67,7 +67,7 @@ public class RoomStore {
                 List.of(RedisKeys.room(roomId), RedisKeys.players(roomId),
                         RedisKeys.match(roomId, matchId), RedisKeys.matches(roomId)),
                 userId.toString(), matchId, word, Instant.now().toString(), initialLives,
-                String.valueOf(Room.MIN_MAX_PLAYERS), roomTtlSeconds);
+                String.valueOf(Room.MIN_PLAYERS), roomTtlSeconds);
         return matchId;
     }
 
