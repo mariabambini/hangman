@@ -1,3 +1,8 @@
+/**
+ * Testes para os scripts utilizados com o Redis
+ * Criado em: 10/12/2026
+ */
+
 package hangman.redis;
 
 import static org.assertj.core.api.Assertions.assertThat;
