@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, Link } from 'react-router'
 import Alert from '@mui/material/Alert'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
@@ -70,6 +70,7 @@ function RoomsPage() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [creating, setCreating] = useState(false)
   const [joiningRoomId, setJoiningRoomId] = useState(null)
+  const [currentRoom, setCurrentRoom] = useState(null)
 
   const loadRooms = useCallback(
     async ({ silent = false } = {}) => {
@@ -91,6 +92,13 @@ function RoomsPage() {
     let active = true
 
     async function loadInitialRooms() {
+      roomsApi
+        .getCurrentRoom(token)
+        .then((r) => {
+          if (active) setCurrentRoom(r)
+        })
+        .catch(() => {})
+
       try {
         const details = await fetchAvailableRooms(token)
         if (active) setRooms(details)
@@ -136,6 +144,7 @@ function RoomsPage() {
     try {
       const room = await roomsApi.createRoom(token, trimmedName, capacity)
       setName('')
+      setCurrentRoom(room)
       setNotice(`Sala “${room.name}” criada. Clique em “Entrar na sala” para abrir o lobby.`)
       await loadRooms({ silent: true })
     } catch (error) {
@@ -202,6 +211,12 @@ function RoomsPage() {
           </Typography>
 
           <Stack direction="row" spacing={2.5} alignItems="center">
+            <Button component={Link} to="/ranking" sx={{ color: 'common.white' }}>
+              Ranking
+            </Button>
+            <Button component={Link} to="/history" sx={{ color: 'common.white' }}>
+              Histórico
+            </Button>
             <Typography
               variant="button"
               sx={{
@@ -236,6 +251,26 @@ function RoomsPage() {
 
       <Container maxWidth="xl" sx={{ mt: { xs: 3, sm: 4 } }}>
         <Stack spacing={2.5}>
+          {currentRoom && (
+            <Alert
+              severity="info"
+              action={
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() =>
+                    navigate(
+                      `/rooms/${currentRoom.id}/${currentRoom.status === 'PLAYING' ? 'game' : 'lobby'}`,
+                    )
+                  }
+                >
+                  Voltar à sala
+                </Button>
+              }
+            >
+              Você está na sala “{currentRoom.name}”.
+            </Alert>
+          )}
           {notice && (
             <Alert severity="success" onClose={() => setNotice('')}>
               {notice}

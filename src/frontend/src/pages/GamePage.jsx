@@ -17,6 +17,8 @@ import Keyboard from '../components/game/Keyboard.jsx'
 import PlayersPanel from '../components/game/PlayersPanel.jsx'
 import WordDisplay from '../components/game/WordDisplay.jsx'
 import { useGameSocket } from '../ws/useGameSocket.js'
+import { useState } from 'react'
+import * as roomsApi from '../api/rooms.js'
 
 // Erros do servidor que impedem de ver a sala; os outros (letra repetida etc.) só avisam.
 const FATAL_ERRORS = ['NOT_IN_ROOM', 'ROOM_NOT_FOUND']
@@ -25,6 +27,19 @@ function GamePage() {
   const { roomId } = useParams()
   const { token, user } = useAuth()
   const navigate = useNavigate()
+
+  const [leaving, setLeaving] = useState(false)
+
+  async function handleLeave() {
+    setLeaving(true)
+    try {
+      await roomsApi.leaveRoom(token, roomId)
+    } catch {
+      // Fora da sala, segue para a lista.
+    }
+    navigate('/rooms')
+  }
+
   const { room, result, error, status, guessLetter, clearError } = useGameSocket(roomId, token)
 
   if (error && FATAL_ERRORS.includes(error.code)) {
@@ -65,7 +80,7 @@ function GamePage() {
       <Container maxWidth="sm" sx={{ mt: 8 }}>
         <Stack spacing={2}>
           <Alert severity="info">Ainda não há uma partida nesta sala.</Alert>
-          <Button component={RouterLink} to={`/rooms/${roomId}`} variant="contained">
+          <Button component={RouterLink} to={`/rooms/${roomId}/lobby`} variant="contained">
             Ir para a sala de espera
           </Button>
         </Stack>
@@ -119,6 +134,15 @@ function GamePage() {
         {result && <GameResult result={result} roomId={roomId} userId={user?.id} />}
 
         <PlayersPanel players={game.players} userId={user?.id} />
+        <Button
+          variant="outlined"
+          color="error"
+          onClick={handleLeave}
+          loading={leaving}
+          sx={{ alignSelf: 'center' }}
+        >
+          Sair da partida
+        </Button>
       </Stack>
     </Container>
   )

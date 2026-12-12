@@ -44,7 +44,7 @@ function GameResult({ result, roomId, userId }) {
           ))}
         </Stack>
         <Stack direction="row" spacing={2}>
-          <Button component={RouterLink} to={`/rooms/${roomId}`} variant="contained">
+          <Button component={RouterLink} to={`/rooms/${roomId}/lobby`} variant="contained">
             Voltar à sala
           </Button>
           <Button component={RouterLink} to="/ranking" variant="outlined">

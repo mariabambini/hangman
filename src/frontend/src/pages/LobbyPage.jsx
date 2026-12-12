@@ -213,8 +213,8 @@ function LobbyPage() {
     setStarting(true)
     setActionError('')
     try {
-      const result = await roomsApi.startMatch(token, roomId)
-      setRoom((current) => (current ? { ...current, status: result.roomStatus } : current))
+      await roomsApi.startMatch(token, roomId)
+      navigate(`/rooms/${roomId}/game`, { replace: true })
     } catch (error) {
       setActionError(error.message)
     } finally {
@@ -228,6 +228,10 @@ function LobbyPage() {
   }
 
   const activeRoom = room?.id === roomId ? room : null
+  const roomStatus = activeRoom?.status
+  useEffect(() => {
+    if (roomStatus === 'PLAYING') navigate(`/rooms/${roomId}/game`, { replace: true })
+  }, [roomStatus, roomId, navigate])
   const loadingError = roomError?.roomId === roomId ? roomError.message : ''
   const loading = !activeRoom && !loadingError
   const participants = activeRoom?.participants ?? []
