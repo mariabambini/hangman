@@ -233,7 +233,7 @@ class RedisScriptsTest {
 
     /** Verifica a remocão de uma sala quando o último jogador sai */
     @Test
-    void lastPlayerLeavingDeletesAllRoomKeysAndIndexEntry() {
+    void lastPlayerLeavingAfterMatchEndsKeepsRoomAsFinishedUntilTtl() {
         UUID roomId = UUID.randomUUID();
         UUID p1 = UUID.randomUUID();
         UUID p2 = UUID.randomUUID();
@@ -247,15 +247,31 @@ class RedisScriptsTest {
         assertThat(firstLeave.path("roomEmpty").asBoolean(false)).isFalse();
 
         JsonNode lastLeave = leaveRoom(roomId, p2);
-        assertThat(lastLeave.get("ok").asBoolean()).isTrue();
-        assertThat(lastLeave.get("username").asString()).isEqualTo("bob");
+        assertThat(lastLeave.get("finished").asBoolean()).isTrue();
         assertThat(lastLeave.get("roomEmpty").asBoolean()).isTrue();
+        assertThat(redis.opsForHash().get(RedisKeys.room(roomId), "status")).isEqualTo("FINISHED");
+        assertThat(redis.hasKey(RedisKeys.game(roomId))).isTrue();
+        assertThat(redis.hasKey(RedisKeys.players(roomId))).isFalse();
+        assertThat(redis.hasKey(RedisKeys.userRoom(p1))).isFalse();
+        assertThat(redis.hasKey(RedisKeys.userRoom(p2))).isFalse();
+        assertThat(redis.opsForZSet().score(RedisKeys.ROOMS_INDEX, roomId.toString())).isNull();
+    }
 
+    /** Sala vazia sem partida terminada, tudo é apagado */
+    @Test
+    void lastPlayerLeavingWithoutMatchDeletesAllRoomKeysAndIndexEntry() {
+        UUID roomId = UUID.randomUUID();
+        UUID p1 = UUID.randomUUID();
+
+        createRoom(roomId, p1, "alice", 4);
+
+        JsonNode leave = leaveRoom(roomId, p1);
+        assertThat(leave.get("roomEmpty").asBoolean()).isTrue();
+        assertThat(leave.path("finished").asBoolean(false)).isFalse();
         assertThat(redis.hasKey(RedisKeys.room(roomId))).isFalse();
         assertThat(redis.hasKey(RedisKeys.players(roomId))).isFalse();
         assertThat(redis.hasKey(RedisKeys.game(roomId))).isFalse();
         assertThat(redis.hasKey(RedisKeys.userRoom(p1))).isFalse();
-        assertThat(redis.hasKey(RedisKeys.userRoom(p2))).isFalse();
         assertThat(redis.opsForZSet().score(RedisKeys.ROOMS_INDEX, roomId.toString())).isNull();
     }
 
