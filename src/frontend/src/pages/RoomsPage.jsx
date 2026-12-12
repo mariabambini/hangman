@@ -41,6 +41,9 @@ const STATUS_COLORS = {
   CLOSED: 'default',
 }
 
+const MIN_PLAYERS = 2
+const MAX_PLAYERS = 20
+
 function formatDate(value) {
   if (!value) return 'Data indisponível'
   const date = new Date(value)
@@ -122,8 +125,10 @@ function RoomsPage() {
     if (trimmedName.length < 2 || trimmedName.length > 50) {
       errors.name = 'O nome deve ter de 2 a 50 caracteres.'
     }
-    if (!Number.isInteger(capacity) || capacity < 2) {
-      errors.maxPlayers = 'A sala precisa permitir pelo menos 2 jogadores.'
+    if (!Number.isInteger(capacity) || capacity < MIN_PLAYERS) {
+      errors.maxPlayers = `A sala precisa permitir pelo menos ${MIN_PLAYERS} jogadores.`
+    } else if (capacity > MAX_PLAYERS) {
+      errors.maxPlayers = `Você pode definir até ${MAX_PLAYERS} participantes por sala.`
     }
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) return
@@ -308,8 +313,11 @@ function RoomsPage() {
                   value={maxPlayers}
                   onChange={(event) => setMaxPlayers(event.target.value)}
                   error={Boolean(fieldErrors.maxPlayers)}
-                  helperText={fieldErrors.maxPlayers ?? 'Mínimo de 2 jogadores'}
-                  inputProps={{ min: 2, step: 1 }}
+                  helperText={
+                    fieldErrors.maxPlayers ??
+                    `Escolha de ${MIN_PLAYERS} a ${MAX_PLAYERS} participantes`
+                  }
+                  inputProps={{ min: MIN_PLAYERS, max: MAX_PLAYERS, step: 1 }}
                   fullWidth
                 />
                 <Button
