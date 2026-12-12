@@ -1,15 +1,16 @@
 -- Script para processar uma tentativa de um jogador
--- Criado em: 10/12/2026
+-- Data última atualização: 11/12/2026
 
 -- KEYS[1]=room:{id}
 -- KEYS[2]=room:{id}:players
--- KEYS[3]=room:{id}:game
+-- KEYS[3]=room:{id}:match:{matchId}
 -- ARGV[1]=userId
 -- ARGV[2]=letra
 -- ARGV[3]=pontos por letra
 -- ARGV[4]=pontos por conclusão
 -- ARGV[5]=TTL (s)
 -- ARGV[6]=agora
+-- ARGV[7]=matchId esperado
 
 -- Codifica uma resposta de erro padronizada em JSON 
 local function err(code) return cjson.encode({error = code}) end
@@ -17,6 +18,7 @@ local function err(code) return cjson.encode({error = code}) end
 if redis.call('EXISTS', KEYS[1]) == 0 then return err('ROOM_NOT_FOUND') end
 if redis.call('HEXISTS', KEYS[2], ARGV[1]) == 0 then return err('NOT_IN_ROOM') end
 if redis.call('HGET', KEYS[1], 'status') ~= 'PLAYING' then return err('GAME_NOT_IN_PROGRESS') end
+if ARGV[7] and redis.call('HGET', KEYS[1], 'currentMatchId') ~= ARGV[7] then return err('GAME_NOT_IN_PROGRESS') end
 
 local livesField = 'lives:' .. ARGV[1]
 local scoreField = 'score:' .. ARGV[1]
@@ -62,7 +64,7 @@ state = table.concat(state)
 
 if complete then score = score + tonumber(ARGV[4]) end
 
-redis.call('HSET', KEYS[3], 'guessed', guessed, scoreField, score, livesField, lives)
+redis.call('HSET', KEYS[3], 'guessed', guessed, 'wordState', state, scoreField, score, livesField, lives)
 
 -- Palavra completa ou acabaram as vidas de todos os jogadores
 local finished, endReason = false, nil
