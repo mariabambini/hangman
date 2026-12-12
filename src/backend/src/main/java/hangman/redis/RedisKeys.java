@@ -1,6 +1,6 @@
 /*
  * Nomes de todas as chaves do Redis
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 package hangman.redis;
 
@@ -13,8 +13,10 @@ import java.util.UUID;
  * Chave                  Tipo     Conteúdo
  * room:{id}              Hash     name, status, creatorId, maxPlayers, createdAt, seq
  * room:{id}:players      Hash     userId -> username
- * room:{id}:game         Hash     matchId, word, guessed, startedAt, startedBy, endReason e finishedAt;
+ * room:{id}                Hash   campo currentMatchId aponta para a partida mais recente
+ * room:{id}:match:{matchId} Hash   estado independente de cada partida;
  *                                 por jogador: name:{userId}, score:{userId}, lives:{userId}, left:{userId}
+ * room:{id}:matches       List     IDs das partidas, da mais recente para a mais antiga
  * rooms:index            ZSet     roomId
  * user:{userId}:room     String   roomId (sem TTL; os scripts validam a presença em room:{id}:players)
  * events:room:{id}       Pub/Sub  JSON de ServerMessage
@@ -46,9 +48,19 @@ public final class RedisKeys {
         return "room:" + roomId + ":players";
     }
 
-    /** Retorna a chave do hash de estado da partida atual da sala */
+    /** Retorna o nome legado usado por testes antigos dos scripts Redis. */
     public static String game(UUID roomId) {
         return "room:" + roomId + ":game";
+    }
+
+    /** Retorna o hash independente de uma partida pertencente à sala. */
+    public static String match(UUID roomId, String matchId) {
+        return "room:" + roomId + ":match:" + matchId;
+    }
+
+    /** Retorna o índice das partidas pertencentes à sala. */
+    public static String matches(UUID roomId) {
+        return "room:" + roomId + ":matches";
     }
 
     /** Retorna a chave que associa o usuário à sala em que ele está */

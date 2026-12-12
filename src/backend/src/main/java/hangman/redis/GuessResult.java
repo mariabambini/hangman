@@ -1,6 +1,6 @@
 /**
  * Resultado de uma tentativa de letra no Redis.
- * Criado em: 11/12/2026
+ * Data última atualização: 11/12/2026
  */
 package hangman.redis;
 
@@ -30,5 +30,6 @@ public record GuessResult(
         long seq,
         boolean finished,
         String endReason,
-        Long finishedSeq) {
+        Long finishedSeq,
+        String matchId) {
 }

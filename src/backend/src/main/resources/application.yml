@@ -17,6 +17,7 @@ hangman:
   redis:
     room-ttl: 30m
   game:
+    initial-lives: 6
     # Pontos por ocorrência de letra acertada e bônus para quem completa a palavra
     points-per-letter: 10
     completion-bonus: 50
