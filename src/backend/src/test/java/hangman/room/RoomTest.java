@@ -1,6 +1,6 @@
 /*
  * Verifica os limites e estados Redis das salas.
- * Data última atualização: 11/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 package hangman.room;
@@ -14,7 +14,7 @@ class RoomTest {
     /** Verifica o limite mínimo permitido para capacidade definida pelo criador. */
     @Test
     void usesRoomCreatorMinimumCapacity() {
-        assertEquals(2, Room.MIN_MAX_PLAYERS);
+        assertEquals(2, Room.MIN_PLAYERS);
     }
 
     /** Verifica os estados disponíveis para salas. */
