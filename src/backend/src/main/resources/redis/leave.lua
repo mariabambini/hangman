@@ -79,13 +79,13 @@ if finished then
     finishedSeq = redis.call('HINCRBY', KEYS[1], 'seq', 1)
 end
 
--- Mantém uma sala finalizada por tempo suficiente para que GAME_FINISHED leia seu final.
-    if redis.call('HGET', KEYS[1], 'status') ~= 'FINISHED' then
-        redis.call('DEL', KEYS[1], KEYS[2])
+if roomEmpty then
+    -- Sala vazia sobrevive se uma partida acabou de terminar para o GAME_FINISHED ler o seu estado finalz
+    if not finished then
+        redis.call('DEL', KEYS[1], KEYS[2], KEYS[5])
         return cjson.encode({ok = true, username = username, roomEmpty = true})
     end
     redis.call('EXPIRE', KEYS[1], ARGV[3])
-    redis.call('EXPIRE', KEYS[2], ARGV[3])
     redis.call('EXPIRE', KEYS[5], ARGV[3])
     return cjson.encode({ok = true, username = username, roomEmpty = true,
         matchId = ARGV[5], finished = finished, endReason = endReason, finishedSeq = finishedSeq})

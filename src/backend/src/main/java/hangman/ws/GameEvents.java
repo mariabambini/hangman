@@ -78,8 +78,12 @@ public class GameEvents {
      */
     private void gameFinished(UUID roomId, String matchId, String endReason, long finishedSeq) {
         try {
+            RoomSnapshot snapshot = roomStore.snapshot(roomId, matchId);
+
             publisher.publish(roomId, new ServerMessage("GAME_FINISHED", roomId, null,
-                    GameFinishedPayload.from(roomStore.snapshot(roomId, matchId), endReason, finishedSeq)));
+                    GameFinishedPayload.from(snapshot, endReason, finishedSeq)));
+            
+            matchRecorder.record(roomId, snapshot);
         } catch (ScriptErrorException e) {
             log.warn("Não foi possível publicar o fim da partida da sala {}: {}", roomId, e.code());
         }
