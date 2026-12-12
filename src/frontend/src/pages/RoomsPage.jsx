@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, Link } from 'react-router'
+import { useNavigate } from 'react-router'
 import Alert from '@mui/material/Alert'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
@@ -22,8 +22,7 @@ import MeetingRoomOutlined from '@mui/icons-material/MeetingRoomOutlined'
 import Refresh from '@mui/icons-material/Refresh'
 import { useAuth } from '../auth/AuthContext.js'
 import * as roomsApi from '../api/rooms.js'
-import Logo from '../components/Logo.jsx'
-import { gradientBackground } from '../components/AuthLayout.jsx'
+import AppHeader from '../components/AppHeader.jsx'
 
 const STATUS_LABELS = {
   WAITING: 'Sala ativa',
@@ -57,7 +56,7 @@ async function fetchAvailableRooms(token) {
 }
 
 function RoomsPage() {
-  const { token, user, logout } = useAuth()
+  const { token, user } = useAuth()
   const navigate = useNavigate()
   const [rooms, setRooms] = useState([])
   const [loadingRooms, setLoadingRooms] = useState(true)
@@ -115,11 +114,6 @@ function RoomsPage() {
     }
   }, [token])
 
-  function handleLogout() {
-    logout()
-    navigate('/')
-  }
-
   async function handleCreate(event) {
     event.preventDefault()
     setFormError('')
@@ -176,78 +170,7 @@ function RoomsPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 6 }}>
-      <Box sx={{ background: gradientBackground, color: 'common.white', py: { xs: 1.5, sm: 2 } }}>
-        <Box
-          sx={{
-            position: 'relative',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            rowGap: 1,
-            px: { xs: 1.5, md: 2 },
-            minHeight: 64,
-          }}
-        >
-          <Box sx={{ zoom: 0.8 }}>
-            <Logo />
-          </Box>
-
-          <Typography
-            variant="h5"
-            component="h1"
-            sx={{
-              color: 'common.white',
-              textAlign: 'center',
-              order: { xs: 3, md: 0 },
-              width: { xs: '100%', md: 'auto' },
-              position: { md: 'absolute' },
-              left: { md: '50%' },
-              top: { md: '50%' },
-              transform: { md: 'translate(-50%, -50%)' },
-            }}
-          >
-            Salas de jogo
-          </Typography>
-
-          <Stack direction="row" spacing={2.5} alignItems="center">
-            <Button component={Link} to="/ranking" sx={{ color: 'common.white' }}>
-              Ranking
-            </Button>
-            <Button component={Link} to="/history" sx={{ color: 'common.white' }}>
-              Histórico
-            </Button>
-            <Typography
-              variant="button"
-              sx={{
-                fontSize: 'medium',
-                display: 'flex',
-                alignItems: 'center',
-                minHeight: 40,
-                color: 'rgba(255,255,255,0.9)',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              Olá, {user?.username ?? 'jogador'}!
-            </Typography>
-            <Button
-              variant="contained"
-              onClick={handleLogout}
-              sx={{
-                color: 'primary.dark',
-                bgcolor: 'rgba(255,255,255,0.92)',
-                borderRadius: 1,
-                px: 2.5,
-                minHeight: 40,
-                alignSelf: 'center',
-                '&:hover': { bgcolor: 'common.white' },
-              }}
-            >
-              Sair
-            </Button>
-          </Stack>
-        </Box>
-      </Box>
+      <AppHeader title="Salas de jogo" />
 
       <Container maxWidth="xl" sx={{ mt: { xs: 3, sm: 4 } }}>
         <Stack spacing={2.5}>

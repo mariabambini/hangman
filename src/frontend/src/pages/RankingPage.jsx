@@ -19,6 +19,7 @@ import Typography from '@mui/material/Typography'
 import { getRanking } from '../api/rankings.js'
 import { useAuth } from '../auth/AuthContext.js'
 import PageWrapper from '../components/PageWrapper.jsx'
+import EmojiEventsOutlined from '@mui/icons-material/EmojiEventsOutlined'
 
 // Quantos jogadores mostrar
 const LIMIT = 20
@@ -71,10 +72,14 @@ function RankingPage() {
     )
   } else if (entries.length === 0) {
     content = (
-      <Paper sx={{ p: 4, textAlign: 'center' }}>
-        <Typography sx={{ color: 'text.secondary' }}>
-          Ninguém terminou uma partida ainda. Seja o primeiro do ranking!
-        </Typography>
+      <Paper sx={{ p: 4 }}>
+        <Stack spacing={2} sx={{ alignItems: 'center', py: 4, textAlign: 'center' }}>
+          <EmojiEventsOutlined color="action" sx={{ fontSize: 120 }} />
+          <Typography variant="subtitle1">Ninguém terminou uma partida ainda</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Jogue uma partida para aparecer no ranking.
+          </Typography>
+        </Stack>
       </Paper>
     )
   } else {

@@ -16,6 +16,7 @@ import Typography from '@mui/material/Typography'
 import { getMatchHistory } from '../api/matches.js'
 import { useAuth } from '../auth/AuthContext.js'
 import PageWrapper from '../components/PageWrapper.jsx'
+import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
 
 const PAGE_SIZE = 5
 
@@ -34,7 +35,7 @@ const END_REASON = {
 function MatchCard({ match, userId }) {
   const result = RESULT[match.myResult] ?? RESULT.DRAW
   return (
-    <Paper variant="outlined" sx={{ p: 2.5 }}>
+    <Paper variant="outlined" sx={{ p: 2.5, borderColor: 'divider' }}>
       <Stack spacing={1}>
         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography variant="h6" component="h2">
@@ -120,11 +121,10 @@ function HistoryPage() {
     )
   } else if (!data || data.totalItems === 0) {
     content = (
-      <Paper sx={{ p: 4, textAlign: 'center' }}>
-        <Stack spacing={2} sx={{ alignItems: 'center' }}>
-          <Typography sx={{ color: 'text.secondary' }}>
-            Você ainda não terminou nenhuma partida.
-          </Typography>
+      <Paper sx={{ p: 4 }}>
+        <Stack spacing={2} sx={{ alignItems: 'center', py: 4, textAlign: 'center' }}>
+          <HistoryOutlined color="action" sx={{ fontSize: 120 }} />
+          <Typography variant="subtitle1">Você ainda não terminou nenhuma partida</Typography>
           <Button component={RouterLink} to="/rooms" variant="contained">
             Ir para as salas
           </Button>
