@@ -105,7 +105,7 @@ public class RoomService {
     /** Consulta os metadados e participantes de uma sala pelo Redis. */
     public RoomResponse.Detail getById(UUID roomId) {
         String raw = redis.execute(scripts.snapshot,
-                List.of(RedisKeys.room(roomId), RedisKeys.players(roomId), RedisKeys.game(roomId)));
+                List.of(RedisKeys.room(roomId), RedisKeys.players(roomId)));
         JsonNode snapshot = readResult(raw);
         if (snapshot.has("error") && "ROOM_NOT_FOUND".equals(snapshot.path("error").asString())) {
             throw new RoomExceptions.RoomNotFound();
@@ -126,7 +126,7 @@ public class RoomService {
         User user = findUser(userId);
         String raw = redis.execute(scripts.join,
                 List.of(RedisKeys.room(roomId), RedisKeys.players(roomId),
-                        RedisKeys.userRoom(userId), RedisKeys.game(roomId)),
+                        RedisKeys.userRoom(userId), RedisKeys.matches(roomId)),
                 userId.toString(), user.getUsername(), roomId.toString(),
                 String.valueOf(roomTtl.toSeconds()));
         JsonNode result = readResult(raw);

@@ -1,0 +1,2 @@
+# Dependência usada apenas ao gerar a lista JSON de palavras.
+wordfreq==3.0.2
