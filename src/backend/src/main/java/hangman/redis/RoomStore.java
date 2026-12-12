@@ -1,6 +1,6 @@
 /**
  * Acesso ao estado das salas no Redis através dos scripts Lua.
- * Criado em: 11/12/2026
+ * Data última atualização: 11/12/2026
  */
 package hangman.redis;
 
@@ -16,6 +16,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
 
+import hangman.room.Room;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -36,17 +37,38 @@ public class RoomStore {
     /** Bônus para quem completa a palavra. */
     private final String completionBonus;
 
+    /** Vidas disponíveis para cada jogador no início da partida. */
+    private final String initialLives;
+
     /** Recebe o template do Redis, os scripts, o conversor de JSON e as regras de pontuação. */
     public RoomStore(StringRedisTemplate redis, RedisScripts scripts, JsonMapper json,
             @Value("${hangman.redis.room-ttl}") Duration roomTtl,
             @Value("${hangman.game.points-per-letter}") int pointsPerLetter,
-            @Value("${hangman.game.completion-bonus}") int completionBonus) {
+            @Value("${hangman.game.completion-bonus}") int completionBonus,
+            @Value("${hangman.game.initial-lives:6}") int initialLives) {
         this.redis = redis;
         this.scripts = scripts;
         this.json = json;
         this.roomTtlSeconds = String.valueOf(roomTtl.toSeconds());
         this.pointsPerLetter = String.valueOf(pointsPerLetter);
         this.completionBonus = String.valueOf(completionBonus);
+        this.initialLives = String.valueOf(initialLives);
+    }
+
+    /**
+     * Inicia uma partida no Redis de forma atômica.
+     *
+     * @throws ScriptErrorException com ROOM_NOT_FOUND, NOT_IN_ROOM,
+     *         NOT_ROOM_CREATOR, GAME_IN_PROGRESS ou NOT_ENOUGH_PLAYERS
+     */
+    public String start(UUID roomId, UUID userId, String word) {
+        String matchId = UUID.randomUUID().toString();
+        run(scripts.start,
+                List.of(RedisKeys.room(roomId), RedisKeys.players(roomId),
+                        RedisKeys.match(roomId, matchId), RedisKeys.matches(roomId)),
+                userId.toString(), matchId, word, Instant.now().toString(), initialLives,
+                String.valueOf(Room.MIN_MAX_PLAYERS), roomTtlSeconds);
+        return matchId;
     }
 
     /**
@@ -55,8 +77,14 @@ public class RoomStore {
      * @throws ScriptErrorException com ROOM_NOT_FOUND se a sala não existir
      */
     public RoomSnapshot snapshot(UUID roomId) {
-        JsonNode result = run(scripts.snapshot,
-                List.of(RedisKeys.room(roomId), RedisKeys.players(roomId), RedisKeys.game(roomId)));
+        return snapshot(roomId, null);
+    }
+
+    /** Lê uma partida específica, mesmo que outra já tenha sido iniciada na sala. */
+    public RoomSnapshot snapshot(UUID roomId, String matchId) {
+        JsonNode result = matchId == null
+                ? run(scripts.snapshot, List.of(RedisKeys.room(roomId), RedisKeys.players(roomId)))
+                : run(scripts.snapshot, List.of(RedisKeys.room(roomId), RedisKeys.players(roomId)), matchId);
 
         return new RoomSnapshot(
                 toMap(result.get("room")),
@@ -76,10 +104,11 @@ public class RoomStore {
      *         GAME_NOT_IN_PROGRESS, PLAYER_ELIMINATED ou LETTER_ALREADY_GUESSED
      */
     public GuessResult guess(UUID roomId, UUID userId, String letter) {
+        String matchId = currentMatchId(roomId);
         JsonNode result = run(scripts.guess,
-                List.of(RedisKeys.room(roomId), RedisKeys.players(roomId), RedisKeys.game(roomId)),
+                List.of(RedisKeys.room(roomId), RedisKeys.players(roomId), RedisKeys.match(roomId, matchId)),
                 userId.toString(), letter, pointsPerLetter, completionBonus, roomTtlSeconds,
-                Instant.now().toString());
+                Instant.now().toString(), matchId);
 
         return new GuessResult(
                 result.get("correct").asBoolean(),
@@ -92,21 +121,23 @@ public class RoomStore {
                 result.get("seq").asLong(),
                 result.path("finished").asBoolean(false),
                 text(result, "endReason"),
-                longOrNull(result, "finishedSeq"));
+                longOrNull(result, "finishedSeq"),
+                matchId);
     }
 
     /**
      * Tira o jogador da sala. Se ele era o criador, outro jogador assume; se
-     * havia partida, ele é eliminado dela (os pontos são mantidos); se a sala
-     * ficou vazia, ela é apagada.
+     * havia partida, ele é eliminado dela (os pontos são mantidos). Uma sala
+     * vazia com partida recém-finalizada permanece até o evento final ser lido.
      *
      * @throws ScriptErrorException com ROOM_NOT_FOUND ou NOT_IN_ROOM
      */
     public LeaveResult leave(UUID roomId, UUID userId) {
+        String matchId = currentMatchIdOrNone(roomId);
         JsonNode result = run(scripts.leave,
                 List.of(RedisKeys.room(roomId), RedisKeys.players(roomId), RedisKeys.userRoom(userId),
-                        RedisKeys.ROOMS_INDEX, RedisKeys.game(roomId)),
-                userId.toString(), roomId.toString(), roomTtlSeconds, Instant.now().toString());
+                        RedisKeys.ROOMS_INDEX, RedisKeys.match(roomId, matchId)),
+                userId.toString(), roomId.toString(), roomTtlSeconds, Instant.now().toString(), matchId);
 
         String creatorId = text(result, "creatorId");
 
@@ -117,7 +148,26 @@ public class RoomStore {
                 longOrNull(result, "seq"),
                 result.path("finished").asBoolean(false),
                 text(result, "endReason"),
-                longOrNull(result, "finishedSeq"));
+                longOrNull(result, "finishedSeq"),
+                text(result, "matchId"));
+    }
+
+    /** Lê a identificação da partida mais recente, inclusive quando já terminou. */
+    private String currentMatchId(UUID roomId) {
+        if (!Boolean.TRUE.equals(redis.hasKey(RedisKeys.room(roomId)))) {
+            throw new ScriptErrorException("ROOM_NOT_FOUND");
+        }
+        String matchId = currentMatchIdOrNone(roomId);
+        if ("none".equals(matchId)) {
+            throw new ScriptErrorException("GAME_NOT_IN_PROGRESS");
+        }
+        return matchId;
+    }
+
+    /** Usa uma chave sentinela quando a sala ainda não tem nenhuma partida. */
+    private String currentMatchIdOrNone(UUID roomId) {
+        Object value = redis.opsForHash().get(RedisKeys.room(roomId), "currentMatchId");
+        return value == null ? "none" : value.toString();
     }
 
     /**

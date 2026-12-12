@@ -1,9 +1,9 @@
 -- Script para gerar um snapshot do estado da sala de uma sala
--- Criado em: 10/12/2026
+-- Data última atualização: 11/12/2026
 
  -- KEYS[1]=room:{id}
  -- KEYS[2]=room:{id}:players
- -- KEYS[3]=room:{id}:game
+ -- A partida corrente é lida de room.currentMatchId e tem hash próprio.
 
 if redis.call('EXISTS', KEYS[1]) == 0 then return cjson.encode({error = 'ROOM_NOT_FOUND'}) end
 
@@ -13,8 +13,14 @@ local result = {
     players = redis.call('HGETALL', KEYS[2])
 }
 
-if redis.call('EXISTS', KEYS[3]) == 1 then
-    local fields = redis.call('HGETALL', KEYS[3])
+local matchId = ARGV[1] or redis.call('HGET', KEYS[1], 'currentMatchId')
+local matchKey = matchId and (KEYS[1] .. ':match:' .. matchId) or nil
+if not ARGV[1] and matchKey and redis.call('EXISTS', matchKey) == 0 and KEYS[3] then
+    matchKey = KEYS[3]
+end
+
+if matchKey and redis.call('EXISTS', matchKey) == 1 then
+    local fields = redis.call('HGETALL', matchKey)
     local word, guessed, game = '', '', {}
 
     for i = 1, #fields, 2 do
@@ -45,7 +51,7 @@ if redis.call('EXISTS', KEYS[3]) == 1 then
     result.wordLength = #word
     result.wrongLetters = table.concat(wrong)
 
-    if redis.call('HGET', KEYS[1], 'status') == 'FINISHED' then result.word = word end
+    if redis.call('HEXISTS', matchKey, 'endReason') == 1 then result.word = word end
 end
 
 return cjson.encode(result)

@@ -1,6 +1,6 @@
 /**
  * Publicação dos eventos de jogo para todas as instâncias.
- * Criado em: 11/12/2026
+ * Data última atualização: 11/12/2026
  */
 package hangman.ws;
 
@@ -42,7 +42,7 @@ public class GameEvents {
                 LetterGuessedPayload.from(playerId, result)));
 
         if (result.finished()) {
-            gameFinished(roomId, result.endReason(), result.finishedSeq());
+            gameFinished(roomId, result.matchId(), result.endReason(), result.finishedSeq());
         }
     }
 
@@ -60,7 +60,7 @@ public class GameEvents {
             publisher.publish(roomId, message);
         }
         if (result.finished()) {
-            gameFinished(roomId, result.endReason(), result.finishedSeq());
+            gameFinished(roomId, result.matchId(), result.endReason(), result.finishedSeq());
         }
         return message;
     }
@@ -72,10 +72,10 @@ public class GameEvents {
      * Só é chamado por quem recebeu finished=true do Lua, o que acontece para
      * um único chamador; por isso o evento é publicado exatamente uma vez.
      */
-    private void gameFinished(UUID roomId, String endReason, long finishedSeq) {
+    private void gameFinished(UUID roomId, String matchId, String endReason, long finishedSeq) {
         try {
             publisher.publish(roomId, new ServerMessage("GAME_FINISHED", roomId, null,
-                    GameFinishedPayload.from(roomStore.snapshot(roomId), endReason, finishedSeq)));
+                    GameFinishedPayload.from(roomStore.snapshot(roomId, matchId), endReason, finishedSeq)));
         } catch (ScriptErrorException e) {
             log.warn("Não foi possível publicar o fim da partida da sala {}: {}", roomId, e.code());
         }
