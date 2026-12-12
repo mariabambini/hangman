@@ -27,7 +27,7 @@ A comunicação entre frontend e backend é realizada por meio de dois mecanismo
 * HTTP/REST: utilizado para operações como autenticação, criação e listagem de salas, consulta de histórico e ranking;
 * WebSocket: utilizado para comunicação em tempo real durante as partidas, principalmente para envio de tentativas e atualização do estado da partida.
 
-O backend poderá ser executado em múltiplas instâncias, utilizando Redis para compartilhar o estado das salas e permitir a comunicação entre as instâncias, enquanto o PostgreSQL será responsável pela persistência dos dados. 
+O backend pode ser executado em múltiplas instâncias, utilizando Redis para compartilhar o estado das salas e permitir a comunicação entre as instâncias, enquanto o PostgreSQL é responsável pela persistência dos dados. 
 
 A Tabela abaixo resume os serviços implementados.
 
@@ -68,10 +68,11 @@ hangman/
 | GET | `/api/rooms` | Lista salas que aceitam jogadores | 200 + lista de salas |
 | GET | `/api/rooms/{roomId}` | Detalhes de uma sala | 200 + instância de uma sala |
 | POST | `/api/rooms/{roomId}/join` | Entra em numa sala | 200 + instância de uma sala |
-| POST | `/api/rooms/{roomId}/leave` | Sai de uma sala | 200 + instância de uma sala; 204 se a sala foi apagada |
+| POST | `/api/rooms/{roomId}/leave` | Sai de uma sala | 200 + `{deleted, room}` |
 | POST | `/api/rooms/{roomId}/start` | Inicia uma partida | 200 + `{roomId, roomStatus, match}` |
 | GET | `/api/users/me/matches?page=0&size=k` | Histórico de partidas finalizadas (`k` de 1 a 100) | 200 + `{items, page, size, totalItems, totalPages}` |
 | GET | `/api/rankings?limit=k` | Ranking por pontuação total (`k` de 1 a 100) | 200 + lista de partidas ordenadas por ranking |
+| GET | `/api/rooms/current` | Sala em que o usuário está agora | 200 + instância de uma sala; 204 se não está em nenhuma |
 
 - Uma sala têm o formato `{id, name, ownerId, status, maxPlayers, participantCount, createdAt, participants: [{id, username}]}`.
 
@@ -90,7 +91,7 @@ hangman/
 | `LEAVE_ROOM` | cliente -> servidor |
 | `ROOM_STATE` | servidor -> cliente |
 | `PLAYER_JOINED`, `PLAYER_LEFT` | servidor -> cliente | 
-| `GAME_STARTED` | servidor -> cliente | todos na sala |
+| `GAME_STARTED` | servidor -> cliente |
 | `LETTER_GUESSED` | servidor -> cliente |
 | `GAME_FINISHED` | servidor -> cliente | 
 | `ERROR` | servidor -> cliente | 
@@ -121,7 +122,7 @@ hangman/
 | `room:{roomId}` | Hash | `name`, `status`, `creatorId`, `maxPlayers`, `createdAt`, `seq`, `currentMatchId` |
 | `room:{roomId}:players` | Hash | map de `userId` para `username` |
 | `room:{roomId}:match:{matchId}` | Hash | `matchId`, `word`, `wordState`, `guessed`, `startedAt`, `startedBy`, `endReason` e `finishedAt`; por jogador `name:`, `score:`, `lives:`, `left:{userId}` |
-| `room:{roomId}:matches` | List | ids das partidas finalizadas da sala |
+| `room:{roomId}:matches` | List | ids das partidas da sala |
 | `user:{userId}:room` | String | sala em que o usuário se encontra  |
 | `rooms:index` | Sorted Set | ids de todas as salas cadastradas |
 | `events:room:{roomId}` | Pub/Sub | eventos da sala |
@@ -130,7 +131,7 @@ hangman/
 
 - Create, join, leave, start, guess e snapshot são scripts Lua (`resources/redis/*.lua`), executados de forma atômica pelo Redis.
 
-- A palavra da partida é retirada do Redis quando a partida termina.
+- A palavra só é revelada aos clientes quando a partida termina.
 
 ### Relações no PostgreSQL
 
@@ -235,6 +236,7 @@ docker compose ps   # aguarde todos os serviços aparecerem como "healthy"
 ```bash
 docker compose logs -f backend             # logs de todas as réplicas do backend
 docker compose up -d --scale backend=5     # muda a quantidade de réplicas sem editar o .env
+docker compose exec nginx nginx -s reload
 ```
 
 ### NPM
@@ -247,7 +249,7 @@ npm install
 npm run dev
 ```
 
-Acesse `http://localhost` em duas ou mais sessões de navegador. Por exemplo, com o navegador Firefox, acesse em uma nova janela e em uma nova janela privativa; acesse uma nova janela em um navegador integrado na IDE VsCode; acesse uma nova janela no navegador Brave.
+Acesse `http://localhost:5173` em duas ou mais sessões de navegador. Por exemplo, com o navegador Firefox, acesse em uma nova janela e em uma nova janela privativa; acesse uma nova janela em um navegador integrado na IDE VsCode; acesse uma nova janela no navegador Brave.
 
 ## Requisitos funcionais
 * Cadastro e login de usuários;
@@ -287,7 +289,7 @@ Acesse `http://localhost` em duas ou mais sessões de navegador. Por exemplo, co
 ```json
 {
   "type": "LETTER_GUESSED",
-  "roomId": "2349834a-03rj-2093-f000-000000000001",
+  "roomId": "c9e6679-7425-40de-944b-e07fc1f90",
   "payload": {
     "letter": "P"
   }
@@ -303,9 +305,9 @@ Acesse `http://localhost` em duas ou mais sessões de navegador. Por exemplo, co
 ```json
 {
   "type": "LETTER_GUESSED",
-  "roomId": "2349834a-03rj-2093-f000-000000000001",
+  "roomId": "7e-944b-e07fc1f90ae7c9e6679-7425-40d",
   "payload": {
-    "playerId": "0174b3fd-c167-445e-a140-1bd5b05e03a2",
+    "playerId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
     "letter": "P",
     "correct": true,
     "wordState": "_APO",
@@ -319,3 +321,7 @@ Acesse `http://localhost` em duas ou mais sessões de navegador. Por exemplo, co
 ```
 
 5. Quando a palavra é completada (`WORD_GUESSED`) ou todos os jogadores perdem suas vidas (`ALL_ELIMINATED`), o backend publica um evento `GAME_FINISHED` e persiste o resultado no PostgreSQL.
+
+## Limitações Conhecidas
+
+- Se um jogador fechar a aba da partida, ele não é removido da sala, apenas quando ela for terminada.
