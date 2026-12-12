@@ -10,9 +10,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import hangman.match.MatchRecorder;
 import hangman.redis.GuessResult;
 import hangman.redis.LeaveResult;
 import hangman.redis.RoomEventPublisher;
+import hangman.redis.RoomSnapshot;
 import hangman.redis.RoomStore;
 import hangman.redis.ScriptErrorException;
 
@@ -29,11 +31,13 @@ public class GameEvents {
 
     private final RoomStore roomStore;
     private final RoomEventPublisher publisher;
+    private final MatchRecorder matchRecorder;
 
     /** Recebe o acesso às salas e o publicador do Pub/Sub do Spring. */
-    public GameEvents(RoomStore roomStore, RoomEventPublisher publisher) {
+    public GameEvents(RoomStore roomStore, RoomEventPublisher publisher, MatchRecorder matchRecorder) {
         this.roomStore = roomStore;
         this.publisher = publisher;
+        this.matchRecorder = matchRecorder;
     }
 
     /** Publica LETTER_GUESSED e, se a tentativa encerrou a partida, GAME_FINISHED. */
@@ -74,8 +78,12 @@ public class GameEvents {
      */
     private void gameFinished(UUID roomId, String endReason, long finishedSeq) {
         try {
+            RoomSnapshot snapshot = roomStore.snapshot(roomId);
+
             publisher.publish(roomId, new ServerMessage("GAME_FINISHED", roomId, null,
-                    GameFinishedPayload.from(roomStore.snapshot(roomId), endReason, finishedSeq)));
+                    GameFinishedPayload.from(snapshot, endReason, finishedSeq)));
+            
+            matchRecorder.record(roomId, snapshot);
         } catch (ScriptErrorException e) {
             log.warn("Não foi possível publicar o fim da partida da sala {}: {}", roomId, e.code());
         }
