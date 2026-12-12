@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import hangman.auth.AuthExceptions;
 import hangman.room.RoomExceptions;
@@ -90,5 +91,14 @@ public class ApiExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     public ApiError handleRoomParticipant(RoomExceptions.RoomParticipant ex) {
         return new ApiError(ex.getMessage());
+    }
+
+    /**
+     * Parâmetro com tipo errado responde 400 (Bad Request).
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiError handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return new ApiError("Parâmetro inválido: " + ex.getName());
     }
 }
