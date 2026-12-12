@@ -26,7 +26,7 @@ import Logo from '../components/Logo.jsx'
 import { gradientBackground } from '../components/AuthLayout.jsx'
 
 const STATUS_LABELS = {
-  WAITING: 'Aguardando',
+  WAITING: 'Sala ativa',
   FULL: 'Cheia',
   PLAYING: 'Em andamento',
   FINISHED: 'Finalizada',
@@ -70,7 +70,6 @@ function RoomsPage() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [creating, setCreating] = useState(false)
   const [joiningRoomId, setJoiningRoomId] = useState(null)
-  const [openedRoom, setOpenedRoom] = useState(null)
 
   const loadRooms = useCallback(
     async ({ silent = false } = {}) => {
@@ -136,9 +135,8 @@ function RoomsPage() {
     setCreating(true)
     try {
       const room = await roomsApi.createRoom(token, trimmedName, capacity)
-      setOpenedRoom(room)
       setName('')
-      setNotice(`Sala “${room.name}” criada. Você já está nela.`)
+      setNotice(`Sala “${room.name}” criada. Clique em “Entrar na sala” para abrir o lobby.`)
       await loadRooms({ silent: true })
     } catch (error) {
       setFormError(error.message)
@@ -150,13 +148,15 @@ function RoomsPage() {
   async function handleJoin(room) {
     setJoiningRoomId(room.id)
     setActionError('')
-    setNotice('')
     try {
+      const alreadyInside = room.participants?.some((participant) => participant.id === user?.id)
+      if (alreadyInside) {
+        navigate(`/rooms/${room.id}/lobby`)
+        return
+      }
       const joinedRoom = await roomsApi.joinRoom(token, room.id)
-      setOpenedRoom(joinedRoom)
       setRooms((current) => current.map((item) => (item.id === joinedRoom.id ? joinedRoom : item)))
-      setNotice(`Você entrou na sala “${joinedRoom.name}”.`)
-      await loadRooms({ silent: true })
+      navigate(`/rooms/${joinedRoom.id}/lobby`)
     } catch (error) {
       setActionError(error.message)
       await loadRooms({ silent: true })
@@ -245,38 +245,6 @@ function RoomsPage() {
             <Alert severity="error" onClose={() => setActionError('')}>
               {actionError}
             </Alert>
-          )}
-
-          {openedRoom && (
-            <Paper
-              sx={{ p: { xs: 2.5, sm: 3 }, borderLeft: '5px solid', borderColor: 'primary.main' }}
-            >
-              <Stack spacing={1.5}>
-                <Stack
-                  direction={{ xs: 'column', sm: 'row' }}
-                  justifyContent="space-between"
-                  alignItems="flex-start"
-                  gap={{ xs: 1, sm: 3 }}
-                >
-                  <Box>
-                    <Typography variant="h6">{openedRoom.name}</Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Sala aberta · criada em {formatDate(openedRoom.createdAt)}
-                    </Typography>
-                  </Box>
-                  <Chip
-                    label={STATUS_LABELS[openedRoom.status] ?? openedRoom.status}
-                    color={STATUS_COLORS[openedRoom.status] ?? 'default'}
-                    size="small"
-                    sx={{ mt: { sm: 3.75 }, ml: { sm: 1.5 } }}
-                  />
-                </Stack>
-                <Typography variant="subtitle2">
-                  Participantes ({openedRoom.participantCount}/{openedRoom.maxPlayers})
-                </Typography>
-                <ParticipantList participants={openedRoom.participants} currentUserId={user?.id} />
-              </Stack>
-            </Paper>
           )}
 
           <Box
@@ -447,7 +415,7 @@ function RoomCard({ room, userId, joining, onJoin }) {
           startIcon={<MeetingRoomOutlined />}
           sx={{ alignSelf: 'flex-start' }}
         >
-          {alreadyInside ? 'Abrir sala' : 'Entrar na sala'}
+          Entrar na sala
         </Button>
       </Stack>
     </Paper>
