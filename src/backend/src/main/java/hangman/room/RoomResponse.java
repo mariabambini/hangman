@@ -42,4 +42,8 @@ public final class RoomResponse {
             int participantCount,
             Instant createdAt) {
     }
+
+    /** Confirma a saída e informa se a sala foi removida por ficar vazia. */
+    public record Leave(boolean roomDeleted, Detail room) {
+    }
 }
