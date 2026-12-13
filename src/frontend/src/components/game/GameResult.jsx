@@ -14,7 +14,7 @@ const END_REASON = {
   ALL_ELIMINATED: 'Todos os jogadores foram eliminados.',
 }
 
-function GameResult({ result, roomId, userId }) {
+function GameResult({ result, userId }) {
   const winner = result.scores.find((s) => s.playerId === result.winnerId)
 
   let headline = 'Empate: ninguém venceu sozinho.'
@@ -44,7 +44,7 @@ function GameResult({ result, roomId, userId }) {
           ))}
         </Stack>
         <Stack direction="row" spacing={2}>
-          <Button component={RouterLink} to={`/rooms/${roomId}/lobby`} variant="contained">
+          <Button component={RouterLink} to={`/lobby`} variant="contained">
             Voltar à sala
           </Button>
           <Button component={RouterLink} to="/ranking" variant="outlined">

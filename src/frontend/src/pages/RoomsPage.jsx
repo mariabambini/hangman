@@ -63,7 +63,6 @@ function RoomsPage() {
   const [loadingError, setLoadingError] = useState('')
   const [formError, setFormError] = useState('')
   const [actionError, setActionError] = useState('')
-  const [notice, setNotice] = useState('')
   const [name, setName] = useState('')
   const [maxPlayers, setMaxPlayers] = useState('4')
   const [fieldErrors, setFieldErrors] = useState({})
@@ -118,7 +117,6 @@ function RoomsPage() {
     event.preventDefault()
     setFormError('')
     setActionError('')
-    setNotice('')
 
     const errors = {}
     const trimmedName = name.trim()
@@ -136,8 +134,8 @@ function RoomsPage() {
 
     setCreating(true)
     try {
-      const room = await roomsApi.createRoom(token, trimmedName, capacity)
-      navigate(`/rooms/${room.id}/lobby`)
+      await roomsApi.createRoom(token, trimmedName, capacity)
+      navigate(`/lobby`)
     } catch (error) {
       setFormError(error.message)
     } finally {
@@ -151,12 +149,12 @@ function RoomsPage() {
     try {
       const alreadyInside = room.participants?.some((participant) => participant.id === user?.id)
       if (alreadyInside) {
-        navigate(`/rooms/${room.id}/lobby`)
+        navigate(`/lobby`)
         return
       }
       const joinedRoom = await roomsApi.joinRoom(token, room.id)
       setRooms((current) => current.map((item) => (item.id === joinedRoom.id ? joinedRoom : item)))
-      navigate(`/rooms/${joinedRoom.id}/lobby`)
+      navigate(`/lobby`)
     } catch (error) {
       setActionError(error.message)
       await loadRooms({ silent: true })
@@ -190,11 +188,7 @@ function RoomsPage() {
                   <Button
                     color="inherit"
                     size="small"
-                    onClick={() =>
-                      navigate(
-                        `/rooms/${currentRoom.id}/${currentRoom.status === 'PLAYING' ? 'game' : 'lobby'}`,
-                      )
-                    }
+                    onClick={() => navigate(currentRoom.status === 'PLAYING' ? '/game' : '/lobby')}
                   >
                     Voltar à sala
                   </Button>
@@ -206,11 +200,6 @@ function RoomsPage() {
             >
               Você está na sala “{currentRoom.name}”. Para criar ou entrar em outra sala, saia desta
               primeiro.
-            </Alert>
-          )}
-          {notice && (
-            <Alert severity="success" onClose={() => setNotice('')}>
-              {notice}
             </Alert>
           )}
           {actionError && (

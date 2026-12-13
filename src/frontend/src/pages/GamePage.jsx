@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import { Link as RouterLink, useNavigate, useParams } from 'react-router'
+import { Link as RouterLink, useNavigate } from 'react-router'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
@@ -23,8 +23,7 @@ import { useGameSocket } from '../ws/useGameSocket.js'
 // Erros do servidor que impedem de ver a sala
 const FATAL_ERRORS = ['NOT_IN_ROOM', 'ROOM_NOT_FOUND']
 
-function GamePage() {
-  const { roomId } = useParams()
+function GamePage({ roomId }) {
   const { token, user } = useAuth()
   const navigate = useNavigate()
   const [leaving, setLeaving] = useState(false)
@@ -80,7 +79,7 @@ function GamePage() {
       <PageWrapper title={room.name} maxWidth="sm">
         <Stack spacing={2}>
           <Alert severity="info">Ainda não há uma partida nesta sala.</Alert>
-          <Button component={RouterLink} to={`/rooms/${roomId}/lobby`} variant="contained">
+          <Button component={RouterLink} to={`/lobby`} variant="contained">
             Ir para a sala de espera
           </Button>
         </Stack>
@@ -127,7 +126,7 @@ function GamePage() {
           </Stack>
         </Paper>
 
-        {result && <GameResult result={result} roomId={roomId} userId={user?.id} />}
+        {result && <GameResult result={result} userId={user?.id} />}
 
         <Paper sx={{ p: { xs: 2.5, sm: 3 } }}>
           <Stack spacing={2}>
