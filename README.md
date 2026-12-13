@@ -317,4 +317,4 @@ Acesse `http://localhost:5173` em duas ou mais sessões de navegador. Por exempl
 }
 ```
 
-5. Quando a palavra é completada (`WORD_GUESSED`) ou todos os jogadores perdem suas vidas (`ALL_ELIMINATED`), o backend publica um evento `GAME_FINISHED` e persiste o resultado no PostgreSQL.
+5. Quando a palavra é completada (`WORD_GUESSED`) ou todos os jogadores perdem suas vidas (`ALL_ELIMINATED`), o backend publica um evento `GAME_FINISHED` e persiste o resultado no PostgreSQL. Além disso, os jogadores ganham 10 pontos por letra e 50 pontos por palavra inteira adivinhada.
