@@ -321,7 +321,3 @@ Acesse `http://localhost:5173` em duas ou mais sessões de navegador. Por exempl
 ```
 
 5. Quando a palavra é completada (`WORD_GUESSED`) ou todos os jogadores perdem suas vidas (`ALL_ELIMINATED`), o backend publica um evento `GAME_FINISHED` e persiste o resultado no PostgreSQL.
-
-## Limitações Conhecidas
-
-- Se um jogador fechar a aba da partida, ele não é removido da sala, apenas quando ela for terminada.
