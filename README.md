@@ -195,9 +195,6 @@ Pontuação acumulada de um usuário considerando todas as partidas.
 
 ## Como executar
 
-### Pré-requisitos
-* Docker e Docker Compose;
-
 ### Variáveis de ambiente
 Copie o arquivo de exemplo e ajuste os valores, se necessário:
 
