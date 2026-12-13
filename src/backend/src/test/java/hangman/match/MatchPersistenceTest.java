@@ -1,6 +1,6 @@
 /**
  * Testes para persistência de uma partida
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 package hangman.match;

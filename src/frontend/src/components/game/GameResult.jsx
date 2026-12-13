@@ -1,6 +1,6 @@
 /*
  * Componente do resultado de uma partida finalizada
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 import { Link as RouterLink } from 'react-router'

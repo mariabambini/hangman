@@ -1,6 +1,6 @@
 /*
  * Valida o token JWT antes das rotas protegidas.
- * Criado em: 09/12/2026
+ * Data última atualização: 09/12/2026
  */
 package hangman.auth;
 

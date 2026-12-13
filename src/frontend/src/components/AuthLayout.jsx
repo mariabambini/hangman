@@ -1,6 +1,6 @@
 /*
  * Moldura das telas de login e cadastro: fundo, logo e cartão.
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 import Box from '@mui/material/Box'
 import Container from '@mui/material/Container'

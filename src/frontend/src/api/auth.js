@@ -1,6 +1,6 @@
 /*
  * Funções que chamam as rotas de autenticação do backend.
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 
 // Faz uma requisição JSON ao backend e devolve o corpo da resposta.

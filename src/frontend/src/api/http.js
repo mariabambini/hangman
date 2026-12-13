@@ -1,6 +1,6 @@
 /*
  * Cliente HTTP para adicionar o token JWT e converter erros em instâncias de ApiError
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 const GENERIC_MESSAGE = 'Não foi possível se comunicar com o servidor'

@@ -1,6 +1,6 @@
 /*
  * Página de uma partida em andamento em tempo real
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 import { useState } from 'react'

@@ -1,6 +1,6 @@
 /*
  * Hook para encontrar a sala em que o usuário está e entregar o id como prop para as páginas.
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 import { useEffect, useState } from 'react'

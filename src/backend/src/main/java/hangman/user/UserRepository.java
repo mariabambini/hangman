@@ -1,6 +1,6 @@
 /*
  * Acesso ao banco para a entidade User.
- * Criado em: 09/12/2026
+ * Data última atualização: 09/12/2026
  */
 package hangman.user;
 

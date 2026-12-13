@@ -1,5 +1,5 @@
 # Imagem do frontend: compila o React e serve os arquivos com o Nginx.
-# Criado em: 10/12/2026
+# Data última atualização: 10/12/2026
 
 FROM node:24-alpine AS build
 WORKDIR /app

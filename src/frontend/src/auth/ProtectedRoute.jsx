@@ -1,6 +1,6 @@
 /*
  * Só deixa ver a página quem está logado; os demais vão para o /login.
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 import { Navigate } from 'react-router'
 import { useAuth } from './AuthContext.js'

@@ -1,6 +1,6 @@
 /*
  * Contexto de autenticação e o hook useAuth para acessá-lo.
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 import { createContext, useContext } from 'react'
 

@@ -1,6 +1,6 @@
 /**
  * Conversão de um snapshot do Redis em uma FinishedMatch
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 

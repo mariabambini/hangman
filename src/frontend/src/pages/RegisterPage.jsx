@@ -1,6 +1,6 @@
 /*
  * Tela de cadastro de usuário.
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 import { useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router'

@@ -1,6 +1,6 @@
 /*
  * Repository para acessar partidas no banco de dados
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 package hangman.match;

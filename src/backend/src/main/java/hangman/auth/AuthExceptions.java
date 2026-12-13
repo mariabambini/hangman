@@ -1,6 +1,6 @@
 /*
  * Exceções de autenticação, convertidas em respostas HTTP no ApiExceptionHandler.
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 package hangman.auth;
 

@@ -1,7 +1,7 @@
 /*
  * Tela inicial: apresenta o jogo e leva ao login ou ao cadastro,
  * ou, para quem está logado, às salas.
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 import { Link as RouterLink } from 'react-router'
 import Box from '@mui/material/Box'

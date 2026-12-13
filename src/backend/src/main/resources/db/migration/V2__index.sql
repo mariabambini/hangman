@@ -1,6 +1,6 @@
 /*
   Criação dos índices para histórico e ranking no PostgresSQL
-  Criado em: 10/12/2026
+  Data última atualização: 10/12/2026
 */
 
 CREATE INDEX idx_user_scores_ranking ON user_scores (total_score DESC, wins DESC);

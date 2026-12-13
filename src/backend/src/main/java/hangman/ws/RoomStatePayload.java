@@ -1,6 +1,6 @@
 /**
  * Conteúdo da mensagem ROOM_STATE.
- * Criado em: 11/12/2026
+ * Data última atualização: 11/12/2026
  */
 package hangman.ws;
 

@@ -1,6 +1,6 @@
 /*
  * Atualiza o estado do jogo na página da partida
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 export const initialState = { room: null, result: null, error: null }

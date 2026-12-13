@@ -1,6 +1,6 @@
 /*
  * DTOs das rotas de autenticação: corpos de requisição e resposta.
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 package hangman.auth;
 

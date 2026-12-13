@@ -1,6 +1,6 @@
 /**
  * Registro de uma partida no histórico do usuário autenticado
- * Criado em: 11/12/2026
+ * Data última atualização: 11/12/2026
  */
 
 package hangman.match;

@@ -1,6 +1,6 @@
 /**
  * Testes para os scripts utilizados com o Redis
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 
 package hangman.redis;

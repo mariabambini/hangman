@@ -1,6 +1,6 @@
 /*
  * Guarda o token e o usuário logado e oferece login, cadastro e logout.
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 import { useEffect, useState } from 'react'
 import { AuthContext } from './AuthContext.js'

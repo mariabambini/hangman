@@ -1,5 +1,5 @@
 -- Script para entrar na sala
--- Criado em: 10/12/2026
+-- Data última atualização: 10/12/2026
 
 -- KEYS[1]=room:{id}
 -- KEYS[2]=room:{id}:players

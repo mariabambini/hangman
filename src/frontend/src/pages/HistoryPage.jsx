@@ -1,6 +1,6 @@
 /*
  * Histórico de partidas do usuário autenticado
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 import { useEffect, useState } from 'react'

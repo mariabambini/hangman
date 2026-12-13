@@ -1,5 +1,5 @@
 # Imagem do backend (Spring Boot).
-# Criado em: 10/12/2026
+# Data última atualização: 10/12/2026
 #
 # Build em duas etapas: a primeira compila o .jar com o JDK e o Maven;
 # a segunda só roda o .jar com o JRE, deixando a imagem final menor.

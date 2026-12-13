@@ -1,6 +1,6 @@
 /*
  * Tela de login.
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 import { Link as RouterLink, useNavigate } from 'react-router'
 import Stack from '@mui/material/Stack'

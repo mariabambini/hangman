@@ -1,6 +1,6 @@
 /*
  * Registra o interceptor JWT nas rotas /api/**.
- * Criado em: 09/12/2026
+ * Data última atualização: 09/12/2026
  */
 package hangman.auth;
 

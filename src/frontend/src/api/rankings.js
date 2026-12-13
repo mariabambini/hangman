@@ -1,6 +1,6 @@
 /*
  * Requisições REST do ranking global
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 import { request, queryString } from './http.js'

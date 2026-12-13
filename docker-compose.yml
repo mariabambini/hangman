@@ -1,5 +1,5 @@
 # Sobe o sistema inteiro: PostgreSQL, Redis, backend e Nginx (com o frontend).
-# Criado em: 08/12/2026
+# Data última atualização: 08/12/2026
 #
 # Uso:  docker compose up --build -d
 # Acesso: http://localhost  (porta definida por HTTP_PORT no .env, padrão 80)

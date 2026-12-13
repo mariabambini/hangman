@@ -1,6 +1,6 @@
 /*
  * Conecta ao websocket, entra na sala e mantém o estado do jogo atualizado
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'

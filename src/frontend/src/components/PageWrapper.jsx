@@ -1,6 +1,6 @@
 /*
  * Estrutura das páginas internas
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 import Box from '@mui/material/Box'

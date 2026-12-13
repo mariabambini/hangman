@@ -1,6 +1,6 @@
 /**
  * Persistência de uma partida finalizada
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 

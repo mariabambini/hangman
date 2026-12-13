@@ -1,6 +1,6 @@
 /*
  * Componente com articipantes da partida com pontuação e vidas
- * Criado em: 12/12/2026
+ * Data última atualização: 12/12/2026
  */
 
 import Chip from '@mui/material/Chip'

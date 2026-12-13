@@ -1,6 +1,6 @@
 /*
  * Endpoints de cadastro e login (/api/auth).
- * Criado em: 09/12/2026
+ * Data última atualização: 09/12/2026
  */
 package hangman.auth;
 

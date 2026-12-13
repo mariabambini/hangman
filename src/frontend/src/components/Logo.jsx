@@ -1,7 +1,7 @@
 /*
  * Logo do jogo: a palavra HANGMAN em peças, com letras escondidas.
  * Logo gerada por IA (Claude).
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'

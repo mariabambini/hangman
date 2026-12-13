@@ -1,6 +1,6 @@
 /*
  * Tema do MUI: cores, fonte e estilos padrão dos componentes.
- * Criado em: 10/12/2026
+ * Data última atualização: 10/12/2026
  */
 import { createTheme } from '@mui/material/styles'
 

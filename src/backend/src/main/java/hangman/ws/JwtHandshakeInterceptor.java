@@ -1,6 +1,6 @@
 /**
  * Antes de enviar ao handler do WS, verifica o token.
- * Criado em: 11/12/2026
+ * Data última atualização: 11/12/2026
  */
 package hangman.ws;
 
