@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate } from 'react-router'
 import Alert from '@mui/material/Alert'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
@@ -25,8 +25,7 @@ import ExitToApp from '@mui/icons-material/ExitToApp'
 import PlayArrow from '@mui/icons-material/PlayArrow'
 import { useAuth } from '../auth/AuthContext.js'
 import * as roomsApi from '../api/rooms.js'
-import Logo from '../components/Logo.jsx'
-import { gradientBackground } from '../components/AuthLayout.jsx'
+import AppHeader from '../components/AppHeader.jsx'
 
 function applyRoomState(current, payload) {
   return {
@@ -40,9 +39,8 @@ function applyRoomState(current, payload) {
   }
 }
 
-function LobbyPage() {
-  const { roomId } = useParams()
-  const { token, user, logout } = useAuth()
+function LobbyPage({ roomId }) {
+  const { token, user } = useAuth()
   const navigate = useNavigate()
   const [room, setRoom] = useState(null)
   const [roomError, setRoomError] = useState(null)
@@ -213,8 +211,8 @@ function LobbyPage() {
     setStarting(true)
     setActionError('')
     try {
-      const result = await roomsApi.startMatch(token, roomId)
-      setRoom((current) => (current ? { ...current, status: result.roomStatus } : current))
+      await roomsApi.startMatch(token, roomId)
+      navigate(`/game`, { replace: true })
     } catch (error) {
       setActionError(error.message)
     } finally {
@@ -222,12 +220,11 @@ function LobbyPage() {
     }
   }
 
-  function handleLogout() {
-    logout()
-    navigate('/', { replace: true })
-  }
-
   const activeRoom = room?.id === roomId ? room : null
+  const roomStatus = activeRoom?.status
+  useEffect(() => {
+    if (roomStatus === 'PLAYING') navigate(`/game`, { replace: true })
+  }, [roomStatus, navigate])
   const loadingError = roomError?.roomId === roomId ? roomError.message : ''
   const loading = !activeRoom && !loadingError
   const participants = activeRoom?.participants ?? []
@@ -242,72 +239,7 @@ function LobbyPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 6 }}>
-      <Box sx={{ background: gradientBackground, color: 'common.white', py: { xs: 1.5, sm: 2 } }}>
-        <Box
-          sx={{
-            position: 'relative',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            rowGap: 1,
-            px: { xs: 1.5, md: 2 },
-            minHeight: 64,
-          }}
-        >
-          <Box sx={{ zoom: 0.8 }}>
-            <Logo />
-          </Box>
-
-          <Typography
-            variant="h5"
-            component="h1"
-            sx={{
-              color: 'common.white',
-              textAlign: 'center',
-              order: { xs: 3, md: 0 },
-              width: { xs: '100%', md: 'auto' },
-              position: { md: 'absolute' },
-              left: { md: '50%' },
-              top: { md: '50%' },
-              transform: { md: 'translate(-50%, -50%)' },
-            }}
-          >
-            Sala de espera
-          </Typography>
-
-          <Stack direction="row" spacing={2.5} alignItems="center">
-            <Typography
-              variant="button"
-              sx={{
-                fontSize: 'medium',
-                display: 'flex',
-                alignItems: 'center',
-                minHeight: 40,
-                color: 'rgba(255,255,255,0.9)',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              Olá, {user?.username ?? 'jogador'}!
-            </Typography>
-            <Button
-              variant="contained"
-              onClick={handleLogout}
-              sx={{
-                color: 'primary.dark',
-                bgcolor: 'rgba(255,255,255,0.92)',
-                borderRadius: 1,
-                px: 2.5,
-                minHeight: 40,
-                alignSelf: 'center',
-                '&:hover': { bgcolor: 'common.white' },
-              }}
-            >
-              Sair
-            </Button>
-          </Stack>
-        </Box>
-      </Box>
+      <AppHeader title="Sala de espera" />
 
       <Container maxWidth="lg" sx={{ mt: { xs: 3, sm: 4 } }}>
         <Stack spacing={2.5}>

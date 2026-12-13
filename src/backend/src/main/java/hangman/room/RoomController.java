@@ -71,4 +71,12 @@ public class RoomController {
         // null = o último jogador saiu e a sala foi apagada.
         return ResponseEntity.ok(new RoomResponse.Leave(room == null, room));
     }
+
+    /* Sala em que o usuário autenticado está agora; 204 se não está em nenhuma. */
+    @GetMapping("/current")
+    public ResponseEntity<RoomResponse.Detail> current(
+            @RequestAttribute(JwtAuthInterceptor.USER_ID_ATTRIBUTE) UUID userId) {
+        RoomResponse.Detail room = roomService.findCurrent(userId);
+        return room == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(room);
+    }
 }

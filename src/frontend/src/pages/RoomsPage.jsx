@@ -22,8 +22,7 @@ import MeetingRoomOutlined from '@mui/icons-material/MeetingRoomOutlined'
 import Refresh from '@mui/icons-material/Refresh'
 import { useAuth } from '../auth/AuthContext.js'
 import * as roomsApi from '../api/rooms.js'
-import Logo from '../components/Logo.jsx'
-import { gradientBackground } from '../components/AuthLayout.jsx'
+import AppHeader from '../components/AppHeader.jsx'
 
 const STATUS_LABELS = {
   WAITING: 'Sala ativa',
@@ -57,19 +56,19 @@ async function fetchAvailableRooms(token) {
 }
 
 function RoomsPage() {
-  const { token, user, logout } = useAuth()
+  const { token, user } = useAuth()
   const navigate = useNavigate()
   const [rooms, setRooms] = useState([])
   const [loadingRooms, setLoadingRooms] = useState(true)
   const [loadingError, setLoadingError] = useState('')
   const [formError, setFormError] = useState('')
   const [actionError, setActionError] = useState('')
-  const [notice, setNotice] = useState('')
   const [name, setName] = useState('')
   const [maxPlayers, setMaxPlayers] = useState('4')
   const [fieldErrors, setFieldErrors] = useState({})
   const [creating, setCreating] = useState(false)
   const [joiningRoomId, setJoiningRoomId] = useState(null)
+  const [currentRoom, setCurrentRoom] = useState(null)
 
   const loadRooms = useCallback(
     async ({ silent = false } = {}) => {
@@ -91,6 +90,13 @@ function RoomsPage() {
     let active = true
 
     async function loadInitialRooms() {
+      roomsApi
+        .getCurrentRoom(token)
+        .then((r) => {
+          if (active) setCurrentRoom(r)
+        })
+        .catch(() => {})
+
       try {
         const details = await fetchAvailableRooms(token)
         if (active) setRooms(details)
@@ -107,16 +113,10 @@ function RoomsPage() {
     }
   }, [token])
 
-  function handleLogout() {
-    logout()
-    navigate('/')
-  }
-
   async function handleCreate(event) {
     event.preventDefault()
     setFormError('')
     setActionError('')
-    setNotice('')
 
     const errors = {}
     const trimmedName = name.trim()
@@ -134,10 +134,8 @@ function RoomsPage() {
 
     setCreating(true)
     try {
-      const room = await roomsApi.createRoom(token, trimmedName, capacity)
-      setName('')
-      setNotice(`Sala “${room.name}” criada. Clique em “Entrar na sala” para abrir o lobby.`)
-      await loadRooms({ silent: true })
+      await roomsApi.createRoom(token, trimmedName, capacity)
+      navigate(`/lobby`)
     } catch (error) {
       setFormError(error.message)
     } finally {
@@ -151,12 +149,12 @@ function RoomsPage() {
     try {
       const alreadyInside = room.participants?.some((participant) => participant.id === user?.id)
       if (alreadyInside) {
-        navigate(`/rooms/${room.id}/lobby`)
+        navigate(`/lobby`)
         return
       }
       const joinedRoom = await roomsApi.joinRoom(token, room.id)
       setRooms((current) => current.map((item) => (item.id === joinedRoom.id ? joinedRoom : item)))
-      navigate(`/rooms/${joinedRoom.id}/lobby`)
+      navigate(`/lobby`)
     } catch (error) {
       setActionError(error.message)
       await loadRooms({ silent: true })
@@ -165,80 +163,43 @@ function RoomsPage() {
     }
   }
 
+  // Sai da sala em que o usuário está e atualiza a lista
+  async function handleLeaveCurrent() {
+    try {
+      await roomsApi.leaveRoom(token, currentRoom.id)
+    } catch {
+      // Já fora da sala: segue normalmente.
+    }
+    setCurrentRoom(null)
+    await loadRooms({ silent: true })
+  }
+
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 6 }}>
-      <Box sx={{ background: gradientBackground, color: 'common.white', py: { xs: 1.5, sm: 2 } }}>
-        <Box
-          sx={{
-            position: 'relative',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            rowGap: 1,
-            px: { xs: 1.5, md: 2 },
-            minHeight: 64,
-          }}
-        >
-          <Box sx={{ zoom: 0.8 }}>
-            <Logo />
-          </Box>
-
-          <Typography
-            variant="h5"
-            component="h1"
-            sx={{
-              color: 'common.white',
-              textAlign: 'center',
-              order: { xs: 3, md: 0 },
-              width: { xs: '100%', md: 'auto' },
-              position: { md: 'absolute' },
-              left: { md: '50%' },
-              top: { md: '50%' },
-              transform: { md: 'translate(-50%, -50%)' },
-            }}
-          >
-            Salas de jogo
-          </Typography>
-
-          <Stack direction="row" spacing={2.5} alignItems="center">
-            <Typography
-              variant="button"
-              sx={{
-                fontSize: 'medium',
-                display: 'flex',
-                alignItems: 'center',
-                minHeight: 40,
-                color: 'rgba(255,255,255,0.9)',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              Olá, {user?.username ?? 'jogador'}!
-            </Typography>
-            <Button
-              variant="contained"
-              onClick={handleLogout}
-              sx={{
-                color: 'primary.dark',
-                bgcolor: 'rgba(255,255,255,0.92)',
-                borderRadius: 1,
-                px: 2.5,
-                minHeight: 40,
-                alignSelf: 'center',
-                '&:hover': { bgcolor: 'common.white' },
-              }}
-            >
-              Sair
-            </Button>
-          </Stack>
-        </Box>
-      </Box>
+      <AppHeader title="Salas de jogo" />
 
       <Container maxWidth="xl" sx={{ mt: { xs: 3, sm: 4 } }}>
         <Stack spacing={2.5}>
-          {notice && (
-            <Alert severity="success" onClose={() => setNotice('')}>
-              {notice}
+          {currentRoom && (
+            <Alert
+              severity="info"
+              action={
+                <>
+                  <Button
+                    color="inherit"
+                    size="small"
+                    onClick={() => navigate(currentRoom.status === 'PLAYING' ? '/game' : '/lobby')}
+                  >
+                    Voltar à sala
+                  </Button>
+                  <Button color="inherit" size="small" onClick={handleLeaveCurrent}>
+                    Sair da sala
+                  </Button>
+                </>
+              }
+            >
+              Você está na sala “{currentRoom.name}”. Para criar ou entrar em outra sala, saia desta
+              primeiro.
             </Alert>
           )}
           {actionError && (

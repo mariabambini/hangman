@@ -91,6 +91,12 @@ function HomePage() {
                 Sair
               </Button>
             </Stack>
+            <Button component={RouterLink} to="/ranking" sx={{ color: 'common.white' }}>
+              Ranking
+            </Button>
+            <Button component={RouterLink} to="/history" sx={{ color: 'common.white' }}>
+              Histórico
+            </Button>
           </Stack>
         ) : (
           <Stack

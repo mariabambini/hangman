@@ -161,6 +161,21 @@ public class RoomService {
         }
     }
 
+    /** Sala em que o usuário está agora, ou null se não está em nenhuma. */
+    public RoomResponse.Detail findCurrent(UUID userId) {
+        String roomId = redis.opsForValue().get(RedisKeys.userRoom(userId));
+        if (roomId == null) {
+            return null;
+        }
+        try {
+            RoomResponse.Detail room = getById(UUID.fromString(roomId));
+            boolean inside = room.participants().stream().anyMatch(p -> p.id().equals(userId));
+            return inside ? room : null;
+        } catch (RoomExceptions.RoomNotFound e) {
+            return null;
+        }
+    }
+
     /** Busca o usuário autenticado pelo banco PostgreSQL. */
     private User findUser(UUID userId) {
         return userRepository.findById(userId)
