@@ -137,10 +137,7 @@ function RoomsPage() {
     setCreating(true)
     try {
       const room = await roomsApi.createRoom(token, trimmedName, capacity)
-      setName('')
-      setCurrentRoom(room)
-      setNotice(`Sala “${room.name}” criada. Clique em “Entrar na sala” para abrir o lobby.`)
-      await loadRooms({ silent: true })
+      navigate(`/rooms/${room.id}/lobby`)
     } catch (error) {
       setFormError(error.message)
     } finally {
@@ -168,6 +165,17 @@ function RoomsPage() {
     }
   }
 
+  // Sai da sala em que o usuário está e atualiza a lista
+  async function handleLeaveCurrent() {
+    try {
+      await roomsApi.leaveRoom(token, currentRoom.id)
+    } catch {
+      // Já fora da sala: segue normalmente.
+    }
+    setCurrentRoom(null)
+    await loadRooms({ silent: true })
+  }
+
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 6 }}>
       <AppHeader title="Salas de jogo" />
@@ -178,20 +186,26 @@ function RoomsPage() {
             <Alert
               severity="info"
               action={
-                <Button
-                  color="inherit"
-                  size="small"
-                  onClick={() =>
-                    navigate(
-                      `/rooms/${currentRoom.id}/${currentRoom.status === 'PLAYING' ? 'game' : 'lobby'}`,
-                    )
-                  }
-                >
-                  Voltar à sala
-                </Button>
+                <>
+                  <Button
+                    color="inherit"
+                    size="small"
+                    onClick={() =>
+                      navigate(
+                        `/rooms/${currentRoom.id}/${currentRoom.status === 'PLAYING' ? 'game' : 'lobby'}`,
+                      )
+                    }
+                  >
+                    Voltar à sala
+                  </Button>
+                  <Button color="inherit" size="small" onClick={handleLeaveCurrent}>
+                    Sair da sala
+                  </Button>
+                </>
               }
             >
-              Você está na sala “{currentRoom.name}”.
+              Você está na sala “{currentRoom.name}”. Para criar ou entrar em outra sala, saia desta
+              primeiro.
             </Alert>
           )}
           {notice && (
